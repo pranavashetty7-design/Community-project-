@@ -1,0 +1,294 @@
+[
+  {
+    "id": 1,
+    "name": "PM-Vidyalaxmi Education Loan Portal",
+    "ministry": "Ministry of Education",
+    "category": "Education",
+    "description": "Government portal for students to apply for education loans from participating lenders for higher education in eligible institutions. Some applicants may also qualify for interest-subvention support under scheme conditions.",
+    "eligibility": {
+      "maxIncome": null,
+      "education": [
+        "12th",
+        "UG",
+        "PG",
+        "PhD"
+      ],
+      "gender": "All",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS",
+        "Minority"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "The income-based interest-subvention conditions are separate from applying for a loan; check the portal and lender terms."
+    },
+    "benefit": "Education loans from participating lenders; eligible applicants may receive interest-subvention support.",
+    "documents": [
+      "Aadhaar Card",
+      "Income Certificate",
+      "Marksheets",
+      "Bank Passbook",
+      "Caste Certificate (if applicable)"
+    ],
+    "link": "https://pmvidyalaxmi.co.in/",
+    "availability": "Education-loan portal is available; lender, institution, and interest-subvention conditions apply.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://pmvidyalaxmi.co.in/"
+  },
+  {
+    "id": 2,
+    "name": "Post Matric Scholarship for SC Students",
+    "ministry": "Ministry of Social Justice",
+    "category": "SC/ST/OBC",
+    "description": "Scholarship for SC students studying at post-matriculation level to support their education expenses.",
+    "eligibility": {
+      "maxIncome": 250000,
+      "education": [
+        "10th",
+        "12th",
+        "UG",
+        "PG",
+        "PhD"
+      ],
+      "gender": "All",
+      "categories": [
+        "SC"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "Post-matric support applies after Class X. The displayed income ceiling and current state/course rules should be confirmed on the official portal."
+    },
+    "benefit": "Compulsory non-refundable fees and a course-based maintenance allowance; amounts vary by course and applicable rules.",
+    "documents": [
+      "Caste Certificate",
+      "Income Certificate",
+      "Aadhaar Card",
+      "Marksheets",
+      "Fee Receipt"
+    ],
+    "link": "https://scholarships.gov.in/",
+    "availability": "The current application window and state-specific terms were not confirmed in this review; check NSP or your State portal."
+  },
+  {
+    "id": 3,
+    "name": "Pre Matric Scholarship for ST Students",
+    "ministry": "Ministry of Tribal Affairs",
+    "category": "SC/ST/OBC",
+    "description": "Financial support for ST students studying in classes 9th and 10th.",
+    "eligibility": {
+      "maxIncome": 250000,
+      "education": [
+        "10th"
+      ],
+      "gender": "All",
+      "categories": [
+        "ST"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "For Scheduled Tribe students in Classes IX to X. The scholarship rate depends on day-scholar or hosteller status."
+    },
+    "benefit": "₹225/month for day scholars or ₹525/month for hostellers, for 10 months per year.",
+    "documents": [
+      "Tribal Certificate",
+      "Income Certificate",
+      "Aadhaar Card",
+      "School ID"
+    ],
+    "link": "https://scholarships.gov.in/",
+    "availability": "Implemented by States/UTs; application dates are announced on State/UT portals or NSP.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://tribal.nic.in/Scholarship.aspx"
+  },
+  {
+    "id": 4,
+    "name": "Pragati Scholarship for Girls",
+    "ministry": "AICTE",
+    "category": "Women",
+    "description": "Encourages girls to pursue technical education by providing financial support for degree/diploma courses.",
+    "eligibility": {
+      "maxIncome": 800000,
+      "education": [
+        "UG"
+      ],
+      "gender": "Female",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "For girls admitted to the first year of an AICTE-approved technical degree course, or second year through lateral entry; maximum two girls per family."
+    },
+    "benefit": "₹50,000 per year; up to 4 years for first-year entrants or 3 years for lateral-entry students.",
+    "documents": [
+      "Aadhaar Card",
+      "Income Certificate",
+      "Admission Letter",
+      "Marksheets",
+      "Bank Account"
+    ],
+    "link": "https://scholarships.gov.in/All-Scholarships",
+    "availability": "2026-27 applications open until 31 Dec 2026.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2010_G.pdf"
+  },
+  {
+    "id": 5,
+    "name": "Central Sector Scheme of Scholarships",
+    "ministry": "Ministry of Education",
+    "category": "Education",
+    "description": "Merit-based scholarship for students scoring above 80th percentile in class 12th board exams.",
+    "eligibility": {
+      "maxIncome": 450000,
+      "education": [
+        "UG",
+        "PG"
+      ],
+      "gender": "All",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "Requires above the 80th percentile in Class XII, a regular recognized degree course, family income up to ₹4.5 lakh/year, and no other merit scholarship or fee-waiver benefit."
+    },
+    "benefit": "₹12,000/year for the first 3 undergraduate years; ₹20,000/year for postgraduate study and eligible later years of professional courses.",
+    "documents": [
+      "Board Marksheet",
+      "Income Certificate",
+      "Aadhaar Card",
+      "College Admission Proof"
+    ],
+    "link": "https://scholarships.gov.in/All-Scholarships",
+    "availability": "2026-27 applications open until 31 Dec 2026.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"
+  },
+  {
+    "id": 11,
+    "name": "National Means-cum-Merit Scholarship",
+    "ministry": "Ministry of Education",
+    "category": "Education",
+    "description": "Scholarship for meritorious students from economically weaker sections to reduce dropout rate at class 8.",
+    "eligibility": {
+      "maxIncome": 350000,
+      "education": [
+        "None",
+        "10th",
+        "12th"
+      ],
+      "gender": "All",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "Selection is through the State/UT examination after Class VIII; continuation is subject to scheme conditions through Classes IX to XII."
+    },
+    "benefit": "₹12,000 per year (₹1,000 per month).",
+    "documents": [
+      "Income Certificate",
+      "Aadhaar Card",
+      "Marksheets",
+      "School Verification"
+    ],
+    "link": "https://scholarships.gov.in/All-Scholarships",
+    "availability": "2026-27 student applications closed on 15 Nov 2026.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/NMMSSGuidelines.pdf"
+  },
+  {
+    "id": 13,
+    "name": "Prime Minister's Scholarship Scheme (PMSS) for Wards of Ex-Servicemen",
+    "ministry": "Ministry of Defence",
+    "category": "Education",
+    "description": "Scholarship to encourage eligible dependent wards of Ex-Servicemen/Ex-Coast Guard personnel and widows to pursue higher technical and professional education.",
+    "eligibility": {
+      "maxIncome": null,
+      "education": [
+        "UG",
+        "PG"
+      ],
+      "gender": "All",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS",
+        "Minority"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "For eligible dependent wards/widows of Ex-Servicemen or Ex-Coast Guard personnel. Requires at least 60% in the qualifying examination and an approved professional/technical course; the current form does not check these conditions."
+    },
+    "benefit": "₹30,000/year (Boys), ₹36,000/year (Girls)",
+    "documents": [
+      "Ex-Serviceman ID",
+      "Aadhaar Card",
+      "Marksheets",
+      "Admission Proof"
+    ],
+    "link": "https://ksb.gov.in/newsdetail.htm?190",
+    "availability": "2026-27 applications open until 31 Dec 2026.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://ksb.gov.in/writereaddata/Portal/News/KSB_Guidebook_2025_English.pdf"
+  },
+  {
+    "id": 15,
+    "name": "National Apprenticeship Promotion Scheme",
+    "ministry": "Ministry of Skill Development",
+    "category": "Education",
+    "description": "Government shares 25% of stipend paid to apprentices to encourage skill training in industries.",
+    "eligibility": {
+      "maxIncome": null,
+      "education": [
+        "None",
+        "10th",
+        "12th",
+        "UG",
+        "PG",
+        "PhD"
+      ],
+      "gender": "All",
+      "categories": [
+        "General",
+        "SC",
+        "ST",
+        "OBC",
+        "EWS",
+        "Minority"
+      ],
+      "minAge": null,
+      "maxAge": null,
+      "note": "This is apprenticeship training, not a school/college scholarship. Check trade-specific qualification and age rules on the official portal."
+    },
+    "benefit": "Stipend support for eligible apprentices; the amount and conditions depend on the apprenticeship and current scheme rules.",
+    "documents": [
+      "Aadhaar Card",
+      "Education Certificate",
+      "Apprenticeship Contract",
+      "Bank Account"
+    ],
+    "link": "https://www.apprenticeshipindia.gov.in/",
+    "availability": "The official portal is available for apprenticeship registration and opportunities; eligibility depends on the trade and establishment.",
+    "verifiedOn": "2026-12-03",
+    "verificationSource": "https://www.apprenticeshipindia.gov.in/"
+  }
+]
