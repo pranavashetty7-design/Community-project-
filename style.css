@@ -29,6 +29,34 @@ header p {
   opacity: 0.8;
 }
 
+.language-toggle {
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.language-btn {
+  padding: 7px 14px;
+  border: 1px solid rgba(255,255,255,0.7);
+  border-radius: 20px;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  font: inherit;
+}
+
+.language-btn.active {
+  background: white;
+  color: #2c3e50;
+}
+
+#language-status {
+  min-height: 1.4em;
+  margin-top: 8px;
+  font-size: 0.8rem;
+}
+
 /* Main */
 main {
   max-width: 900px;
