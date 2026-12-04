@@ -152,6 +152,36 @@ main {
   color: #2ecc71;
 }
 
+.state-resource-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 18px 20px;
+  margin-bottom: 18px;
+  border: 1px solid #b7d8c4;
+  border-left: 5px solid #27ae60;
+  border-radius: 8px;
+  background: #f0faf3;
+}
+
+.state-resource-card h2 {
+  margin-bottom: 4px;
+  color: #245c39;
+  font-size: 1rem;
+}
+
+.state-resource-card p {
+  color: #405348;
+  font-size: 0.9rem;
+}
+
+.state-resource-card a {
+  flex-shrink: 0;
+  color: #176b3a;
+  font-weight: bold;
+}
+
 /* Filters */
 .filter-row {
   display: flex;
@@ -378,6 +408,12 @@ footer p {
 
 /* Responsive */
 @media (max-width: 600px) {
+  .state-resource-card {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 8px;
+  }
+
   .form-row {
     flex-direction: column;
     gap: 12px;

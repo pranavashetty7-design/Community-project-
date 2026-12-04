@@ -80,11 +80,11 @@
           <div class="form-group">
             <label for="state" data-i18n="field.state">State</label>
             <select id="state" required>
-              <option value="" disabled selected data-i18n="option.select">-- Select --</option>
+              <option value="" disabled data-i18n="option.select">-- Select --</option>
               <option data-i18n="state.andhraPradesh">Andhra Pradesh</option><option data-i18n="state.arunachalPradesh">Arunachal Pradesh</option>
               <option data-i18n="state.assam">Assam</option><option data-i18n="state.bihar">Bihar</option><option data-i18n="state.chhattisgarh">Chhattisgarh</option>
               <option data-i18n="state.goa">Goa</option><option data-i18n="state.gujarat">Gujarat</option><option data-i18n="state.haryana">Haryana</option>
-              <option data-i18n="state.himachalPradesh">Himachal Pradesh</option><option data-i18n="state.jharkhand">Jharkhand</option><option data-i18n="state.karnataka">Karnataka</option>
+              <option data-i18n="state.himachalPradesh">Himachal Pradesh</option><option data-i18n="state.jharkhand">Jharkhand</option><option value="Karnataka" selected data-i18n="state.karnataka">Karnataka</option>
               <option data-i18n="state.kerala">Kerala</option><option data-i18n="state.madhyaPradesh">Madhya Pradesh</option><option data-i18n="state.maharashtra">Maharashtra</option>
               <option data-i18n="state.manipur">Manipur</option><option data-i18n="state.meghalaya">Meghalaya</option><option data-i18n="state.mizoram">Mizoram</option>
               <option data-i18n="state.nagaland">Nagaland</option><option data-i18n="state.odisha">Odisha</option><option data-i18n="state.punjab">Punjab</option>
@@ -110,6 +110,7 @@
     <!-- Results -->
     <section id="results-section" style="display:none;">
       <div class="results-summary" id="results-summary"></div>
+      <div id="state-resource"></div>
 
       <div class="filter-row" id="filter-row">
         <button class="filter-btn active" data-filter="All" data-i18n="filter.all">All</button>

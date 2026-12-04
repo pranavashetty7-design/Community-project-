@@ -17,6 +17,7 @@ var kannadaTranslations = null;
 var languageLoading = false;
 var requestedLanguage = 'en';
 var openSchemeId = null;
+var selectedState = '';
 
 function uiText(key, fallback) {
   if (currentLanguage === 'kn' && kannadaTranslations && kannadaTranslations.ui[key]) {
@@ -108,6 +109,7 @@ function applyLanguage(language) {
 
   languageStatus.textContent = '';
   setDataStatus(currentDataStatus);
+  renderStateResource();
 
   if (resultsSection.style.display !== 'none') {
     var activeFilter = document.querySelector('.filter-btn.active');
@@ -204,11 +206,14 @@ form.addEventListener('submit', function(e) {
     category: document.getElementById('category').value,
     education: document.getElementById('education').value,
     income: parseInt(document.getElementById('income').value),
+    state: document.getElementById('state').value,
     disability: document.getElementById('disability').value === 'Yes'
   };
 
+  selectedState = profile.state;
   matchedSchemes = checkEligibility(profile);
   showResults(matchedSchemes);
+  renderStateResource();
 
   resultsSection.style.display = 'block';
   resultsSection.scrollIntoView({ behavior: 'smooth' });
@@ -268,6 +273,28 @@ function showResults(list) {
       '</button>';
     resultsList.appendChild(card);
   }
+}
+
+function renderStateResource() {
+  var resource = document.getElementById('state-resource');
+  if (selectedState !== 'Karnataka') {
+    resource.innerHTML = '';
+    return;
+  }
+
+  resource.innerHTML =
+    '<aside class="state-resource-card">' +
+      '<div>' +
+        '<h2>' + uiText('karnataka.portal.title', 'Karnataka scholarships') + '</h2>' +
+        '<p>' + uiText(
+          'karnataka.portal.description',
+          'Check the official State Scholarship Portal for current Karnataka schemes and department-specific deadlines. Eligibility and dates can vary; confirm details on the portal.'
+        ) + '</p>' +
+      '</div>' +
+      '<a href="https://ssp.karnataka.gov.in/" target="_blank" rel="noopener noreferrer">' +
+        uiText('karnataka.portal.link', 'Open Karnataka State Scholarship Portal') +
+      '</a>' +
+    '</aside>';
 }
 
 // Filters
