@@ -313,10 +313,34 @@ main {
   margin-bottom: 6px;
 }
 
+.card-scope {
+  font-size: 0.8rem;
+  color: #52616b;
+  margin-bottom: 8px;
+}
+
 .card-desc {
   font-size: 0.9rem;
   color: #666;
   margin-bottom: 10px;
+}
+
+.match-note,
+.match-caution {
+  font-size: 0.82rem;
+  line-height: 1.45;
+  margin: 8px 0;
+}
+
+.match-note {
+  color: #245b78;
+}
+
+.match-caution {
+  color: #805b16;
+  background: #fff8e6;
+  border-left: 3px solid #e0ad3b;
+  padding: 8px 10px;
 }
 
 .card-benefit {

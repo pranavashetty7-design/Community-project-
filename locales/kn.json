@@ -73,8 +73,22 @@
     "filter.education": "ಶಿಕ್ಷಣ",
     "filter.reserved": "SC/ST/OBC",
     "filter.women": "ಮಹಿಳೆಯರು",
-    "results.found": "ನಿಮ್ಮ ವಿವರಗಳಿಗೆ ಹೊಂದುವ <span>{count}</span> ಯೋಜನೆಗಳು ಕಂಡುಬಂದಿವೆ",
+    "results.found": "ನಿಮ್ಮ ಪ್ರೊಫೈಲ್‌ನ ಪರಿಶೀಲಿಸಿದ ಅಂಶಗಳಿಗೆ ಹೊಂದುವ <span>{count}</span> ಸಾಧ್ಯ ಯೋಜನೆಗಳು. ಇದು ಅರ್ಹತೆಯ ದೃಢೀಕರಣವಲ್ಲ.",
     "results.none": "ಈ ಫಿಲ್ಟರ್‌ಗೆ ಹೊಂದುವ ಯೋಜನೆಗಳು ಕಂಡುಬಂದಿಲ್ಲ.",
+    "match.possible": "ಸಾಧ್ಯ ಹೊಂದಾಣಿಕೆ — ಇದು ಅರ್ಹತೆಯ ದೃಢೀಕರಣವಲ್ಲ.",
+    "match.basedOn": "ಪರಿಶೀಲಿಸಿದ ಅಂಶಗಳು:",
+    "match.additional": "ಸ್ವಯಂಚಾಲಿತವಾಗಿ ಪರಿಶೀಲಿಸದ ಇತರ ಷರತ್ತುಗಳು:",
+    "match.review": "ಕೆಲವು ಯೋಜನಾ ವಿವರಗಳಿಗೆ ಇನ್ನೂ ಮೂಲ ಪರಿಶೀಲನೆ ಅಗತ್ಯವಿದೆ.",
+    "match.criteria.education": "ಶಿಕ್ಷಣದ ಹಂತ",
+    "match.criteria.category": "ವರ್ಗ",
+    "match.criteria.gender": "ಲಿಂಗ",
+    "match.criteria.income": "ಆದಾಯ",
+    "match.criteria.age": "ವಯಸ್ಸು",
+    "match.criteria.disability": "ಅಂಗವೈಕಲ್ಯ ಸ್ಥಿತಿ",
+    "match.criteria.state": "ರಾಜ್ಯ",
+    "scheme.audience": "ಯಾರಿಗೆ:",
+    "scheme.programType": "ಯೋಜನೆಯ ಪ್ರಕಾರ:",
+    "scheme.coverage": "ವ್ಯಾಪ್ತಿ:",
     "listings.loading": "ಪ್ರಸ್ತುತ ಅಧಿಕೃತ ಪಟ್ಟಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗುತ್ತಿದೆ...",
     "listings.loadError": "ಇತ್ತೀಚಿನ ಅಧಿಕೃತ ಪಟ್ಟಿಗಳನ್ನು ಲೋಡ್ ಮಾಡಲಾಗಲಿಲ್ಲ. ಮೇಲಿನ ನಿಮ್ಮ ಪ್ರೊಫೈಲ್ ಹೊಂದಾಣಿಕೆಗಳು ಲಭ್ಯವಿವೆ.",
     "listings.karnatakaTitle": "ಕರ್ನಾಟಕದ ಅಧಿಕೃತ ವಿದ್ಯಾರ್ಥಿವೇತನ ಪಟ್ಟಿಗಳು",
@@ -104,7 +118,11 @@
     "modal.gender": "ಲಿಂಗ",
     "modal.categories": "ವರ್ಗಗಳು",
     "modal.education": "ಶಿಕ್ಷಣ",
-    "modal.documents": "ಅಗತ್ಯ ದಾಖಲೆಗಳು",
+    "modal.documents": "ದಾಖಲೆಗಳು (ಅಧಿಕೃತ ಅವಶ್ಯಕತೆಗಳನ್ನು ಪರಿಶೀಲಿಸಿ)",
+    "modal.documentsNote": "ಕೋರ್ಸ್, ರಾಜ್ಯ ಮತ್ತು ಅರ್ಜಿ ವರ್ಷದ ಪ್ರಕಾರ ದಾಖಲೆಗಳ ಅವಶ್ಯಕತೆ ಬದಲಾಗಬಹುದು. ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಪ್ರಸ್ತುತ ಪಟ್ಟಿಯನ್ನು ಪರಿಶೀಲಿಸಿ.",
+    "modal.applicationSteps": "ಅರ್ಜಿ ಮಾರ್ಗದರ್ಶನ",
+    "modal.stepsUnavailable": "ಈ ಪಟ್ಟಿಗೆ ಹಂತ-ಹಂತದ ಅರ್ಜಿ ಮಾರ್ಗದರ್ಶನವನ್ನು ಇಲ್ಲಿ ದೃಢಪಡಿಸಲಾಗಿಲ್ಲ. ಕೆಳಗಿನ ಅಧಿಕೃತ ಯೋಜನಾ ಲಿಂಕ್‌ಗಳನ್ನು ಅನುಸರಿಸಿ.",
+    "modal.reviewNotice": "ಕೆಲವು ವಿವರಗಳನ್ನು ಈ ಟ್ರ್ಯಾಕರ್‌ನಲ್ಲಿ ಮೂಲದೊಂದಿಗೆ ಪರಿಶೀಲಿಸಲಾಗಿಲ್ಲ. ಅಧಿಕೃತ ಪೋರ್ಟಲ್‌ನಲ್ಲಿ ಪ್ರಸ್ತುತ ಷರತ್ತುಗಳನ್ನು ದೃಢಪಡಿಸಿ.",
     "modal.availability": "ಲಭ್ಯತೆ",
     "modal.checkedOn": "ಪರಿಶೀಲಿಸಿದ ದಿನಾಂಕ:",
     "modal.years": "ವರ್ಷಗಳು",
@@ -118,6 +136,19 @@
     "Education": "ಶಿಕ್ಷಣ",
     "SC/ST/OBC": "SC/ST/OBC",
     "Women": "ಮಹಿಳೆಯರು"
+  },
+  "programTypes": {
+    "scholarship": "ವಿದ್ಯಾರ್ಥಿವೇತನ",
+    "education-loan": "ಶಿಕ್ಷಣ ಸಾಲ",
+    "apprenticeship": "ಅಪ್ರೆಂಟಿಸ್‌ಶಿಪ್"
+  },
+  "audiences": {
+    "students": "ವಿದ್ಯಾರ್ಥಿಗಳು",
+    "apprentices": "ಅಪ್ರೆಂಟಿಸ್‌ಗಳು"
+  },
+  "coverageTypes": {
+    "national": "ರಾಷ್ಟ್ರೀಯ",
+    "state": "ರಾಜ್ಯ-ನಿರ್ದಿಷ್ಟ"
   },
   "genders": {
     "All": "ಎಲ್ಲಾ ಲಿಂಗಗಳು",

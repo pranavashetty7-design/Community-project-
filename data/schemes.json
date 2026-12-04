@@ -4,6 +4,12 @@
     "name": "PM-Vidyalaxmi Education Loan Portal",
     "ministry": "Ministry of Education",
     "category": "Education",
+    "programType": "education-loan",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Government portal for students to apply for education loans from participating lenders for higher education in eligible institutions. Some applicants may also qualify for interest-subvention support under scheme conditions.",
     "eligibility": {
       "maxIncome": null,
@@ -34,6 +40,7 @@
       "Bank Passbook",
       "Caste Certificate (if applicable)"
     ],
+    "applicationSteps": [],
     "link": "https://pmvidyalaxmi.co.in/",
     "availability": "Education-loan portal is available; lender, institution, and interest-subvention conditions apply.",
     "verifiedOn": "2026-12-03",
@@ -44,6 +51,12 @@
     "name": "Post Matric Scholarship for SC Students",
     "ministry": "Ministry of Social Justice",
     "category": "SC/ST/OBC",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Scholarship for SC students studying at post-matriculation level to support their education expenses.",
     "eligibility": {
       "maxIncome": 250000,
@@ -70,14 +83,22 @@
       "Marksheets",
       "Fee Receipt"
     ],
+    "applicationSteps": [],
     "link": "https://scholarships.gov.in/",
-    "availability": "The current application window and state-specific terms were not confirmed in this review; check NSP or your State portal."
+    "availability": "The current application window and state-specific terms were not confirmed in this review; check NSP or your State portal.",
+    "verificationStatus": "needs-review"
   },
   {
     "id": 3,
     "name": "Pre Matric Scholarship for ST Students",
     "ministry": "Ministry of Tribal Affairs",
     "category": "SC/ST/OBC",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Financial support for ST students studying in classes 9th and 10th.",
     "eligibility": {
       "maxIncome": 250000,
@@ -99,6 +120,7 @@
       "Aadhaar Card",
       "School ID"
     ],
+    "applicationSteps": [],
     "link": "https://scholarships.gov.in/",
     "availability": "Implemented by States/UTs; application dates are announced on State/UT portals or NSP.",
     "verifiedOn": "2026-12-03",
@@ -109,6 +131,12 @@
     "name": "Pragati Scholarship for Girls",
     "ministry": "AICTE",
     "category": "Women",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Encourages girls to pursue technical education by providing financial support for degree/diploma courses.",
     "eligibility": {
       "maxIncome": 800000,
@@ -135,6 +163,7 @@
       "Marksheets",
       "Bank Account"
     ],
+    "applicationSteps": [],
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
@@ -145,6 +174,12 @@
     "name": "Central Sector Scheme of Scholarships",
     "ministry": "Ministry of Education",
     "category": "Education",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Merit-based scholarship for students scoring above 80th percentile in class 12th board exams.",
     "eligibility": {
       "maxIncome": 450000,
@@ -171,6 +206,7 @@
       "Aadhaar Card",
       "College Admission Proof"
     ],
+    "applicationSteps": [],
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
@@ -181,6 +217,12 @@
     "name": "National Means-cum-Merit Scholarship",
     "ministry": "Ministry of Education",
     "category": "Education",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Scholarship for meritorious students from economically weaker sections to reduce dropout rate at class 8.",
     "eligibility": {
       "maxIncome": 350000,
@@ -208,6 +250,7 @@
       "Marksheets",
       "School Verification"
     ],
+    "applicationSteps": [],
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 student applications closed on 15 Nov 2026.",
     "verifiedOn": "2026-12-03",
@@ -218,6 +261,12 @@
     "name": "Prime Minister's Scholarship Scheme (PMSS) for Wards of Ex-Servicemen",
     "ministry": "Ministry of Defence",
     "category": "Education",
+    "programType": "scholarship",
+    "audience": ["students"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Scholarship to encourage eligible dependent wards of Ex-Servicemen/Ex-Coast Guard personnel and widows to pursue higher technical and professional education.",
     "eligibility": {
       "maxIncome": null,
@@ -245,6 +294,7 @@
       "Marksheets",
       "Admission Proof"
     ],
+    "applicationSteps": [],
     "link": "https://ksb.gov.in/newsdetail.htm?190",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
@@ -255,6 +305,12 @@
     "name": "National Apprenticeship Promotion Scheme",
     "ministry": "Ministry of Skill Development",
     "category": "Education",
+    "programType": "apprenticeship",
+    "audience": ["students", "apprentices"],
+    "coverage": {
+      "type": "national",
+      "states": []
+    },
     "description": "Government shares 25% of stipend paid to apprentices to encourage skill training in industries.",
     "eligibility": {
       "maxIncome": null,
@@ -286,6 +342,7 @@
       "Apprenticeship Contract",
       "Bank Account"
     ],
+    "applicationSteps": [],
     "link": "https://www.apprenticeshipindia.gov.in/",
     "availability": "The official portal is available for apprenticeship registration and opportunities; eligibility depends on the trade and establishment.",
     "verifiedOn": "2026-12-03",

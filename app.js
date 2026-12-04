@@ -111,8 +111,49 @@ function setDataStatus(key) {
 }
 
 function displayLabel(group, value) {
-  if (currentLanguage !== 'kn' || !kannadaTranslations || !kannadaTranslations[group]) return value;
-  return kannadaTranslations[group][value] || value;
+  if (currentLanguage === 'kn' && kannadaTranslations && kannadaTranslations[group]) {
+    return kannadaTranslations[group][value] || value;
+  }
+  var englishLabels = {
+    programTypes: {
+      scholarship: 'Scholarship',
+      'education-loan': 'Education loan',
+      apprenticeship: 'Apprenticeship'
+    },
+    audiences: {
+      students: 'Students',
+      apprentices: 'Apprentices'
+    },
+    coverageTypes: {
+      national: 'National',
+      state: 'State-specific'
+    }
+  };
+  return englishLabels[group] && englishLabels[group][value] ? englishLabels[group][value] : value;
+}
+
+function isValidScheme(scheme) {
+  return Boolean(
+    scheme &&
+    typeof scheme.id === 'number' &&
+    scheme.name &&
+    scheme.description &&
+    scheme.benefit &&
+    scheme.link &&
+    typeof scheme.programType === 'string' &&
+    Array.isArray(scheme.audience) &&
+    scheme.audience.length &&
+    scheme.coverage &&
+    (scheme.coverage.type === 'national' || scheme.coverage.type === 'state') &&
+    Array.isArray(scheme.coverage.states) &&
+    (scheme.coverage.type !== 'state' || scheme.coverage.states.length > 0) &&
+    scheme.eligibility &&
+    Array.isArray(scheme.eligibility.education) &&
+    Array.isArray(scheme.eligibility.categories) &&
+    typeof scheme.eligibility.gender === 'string' &&
+    Array.isArray(scheme.documents) &&
+    Array.isArray(scheme.applicationSteps)
+  );
 }
 
 function schemeText(scheme, field) {
@@ -192,7 +233,7 @@ function applyLanguage(language) {
     if (filter !== 'All') {
       visibleSchemes = [];
       for (var resultIndex = 0; resultIndex < matchedSchemes.length; resultIndex++) {
-        if (matchedSchemes[resultIndex].category === filter) visibleSchemes.push(matchedSchemes[resultIndex]);
+        if (matchedSchemes[resultIndex].scheme.category === filter) visibleSchemes.push(matchedSchemes[resultIndex]);
       }
     }
     showResults(visibleSchemes);
@@ -253,7 +294,9 @@ fetch('data/schemes.json')
     return response.json();
   })
   .then(function(data) {
-    if (!Array.isArray(data)) throw new Error('Scheme data must be an array');
+    if (!Array.isArray(data) || !data.every(isValidScheme)) {
+      throw new Error('Scheme data contains an invalid or incomplete record');
+    }
     schemes = data;
     schemesLoaded = true;
     submitButton.disabled = false;
@@ -309,6 +352,8 @@ function checkEligibility(profile) {
     var s = schemes[i];
     var e = s.eligibility;
 
+    if (s.audience.indexOf('students') === -1) continue;
+    if (s.coverage.type === 'state' && s.coverage.states.indexOf(profile.state) === -1) continue;
     if (typeof e.minAge === 'number' && profile.age < e.minAge) continue;
     if (typeof e.maxAge === 'number' && profile.age > e.maxAge) continue;
     if (typeof e.maxIncome === 'number' && profile.income > e.maxIncome) continue;
@@ -317,7 +362,16 @@ function checkEligibility(profile) {
     if (e.education.indexOf(profile.education) === -1) continue;
     if (e.disabilityOnly && !profile.disability) continue;
 
-    results.push(s);
+    var matchedCriteria = ['education', 'category'];
+    if (e.gender !== 'All') matchedCriteria.push('gender');
+    if (typeof e.maxIncome === 'number') matchedCriteria.push('income');
+    if (typeof e.minAge === 'number' || typeof e.maxAge === 'number') matchedCriteria.push('age');
+    if (e.disabilityOnly) matchedCriteria.push('disability');
+    if (s.coverage.type === 'state') matchedCriteria.push('state');
+    results.push({
+      scheme: s,
+      matchedCriteria: matchedCriteria
+    });
   }
   return results;
 }
@@ -326,14 +380,25 @@ function checkEligibility(profile) {
 function showResults(list) {
   resultsSummary.innerHTML = uiText(
     'results.found',
-    'Found <span>{count}</span> schemes matching your profile'
+    'Found <span>{count}</span> possible matches based on the checked profile fields'
   ).replace('{count}', list.length);
 
   resultsList.innerHTML = '';
   noResults.style.display = list.length === 0 ? 'block' : 'none';
 
   for (var i = 0; i < list.length; i++) {
-    var s = list[i];
+    var match = list[i];
+    var s = match.scheme;
+    var matchedCriteria = match.matchedCriteria.map(function(criteria) {
+      return uiText('match.criteria.' + criteria, criteria);
+    }).join(', ');
+    var audience = s.audience.map(function(group) {
+      return displayLabel('audiences', group);
+    }).join(', ');
+    var additionalRequirements = schemeText(s, 'eligibilityNote');
+    var reviewNote = s.verificationStatus === 'needs-review' || !s.verifiedOn || !s.verificationSource
+      ? '<p class="match-caution">' + uiText('match.review', 'Some scheme details still need source review.') + '</p>'
+      : '';
     var card = document.createElement('div');
     card.className = 'scheme-card';
     card.innerHTML =
@@ -342,8 +407,20 @@ function showResults(list) {
         '<span class="badge">' + displayLabel('categories', s.category) + '</span>' +
       '</div>' +
       '<p class="card-ministry">' + schemeText(s, 'ministry') + '</p>' +
+      '<p class="card-scope">' +
+        uiText('scheme.audience', 'Intended for:') + ' ' + audience + ' · ' +
+        uiText('scheme.programType', 'Program type:') + ' ' + displayLabel('programTypes', s.programType) + ' · ' +
+        uiText('scheme.coverage', 'Coverage:') + ' ' + displayLabel('coverageTypes', s.coverage.type) +
+      '</p>' +
       '<p class="card-desc">' + schemeText(s, 'description') + '</p>' +
       '<div class="card-benefit">💰 ' + schemeText(s, 'benefit') + '</div><br>' +
+      '<p class="match-note"><strong>' + uiText('match.possible', 'Possible match—not an eligibility confirmation.') + '</strong> ' +
+        uiText('match.basedOn', 'Based on checked fields:') + ' ' + matchedCriteria + '.</p>' +
+      (additionalRequirements
+        ? '<p class="match-caution"><strong>' + uiText('match.additional', 'Other conditions not checked automatically:') +
+          '</strong> ' + additionalRequirements + '</p>'
+        : '') +
+      reviewNote +
       '<button class="details-btn" onclick="openModal(' + s.id + ')">' +
         uiText('card.details', 'View Details') +
       '</button>';
@@ -566,7 +643,7 @@ for (var i = 0; i < filterBtns.length; i++) {
     } else {
       var filtered = [];
       for (var k = 0; k < matchedSchemes.length; k++) {
-        if (matchedSchemes[k].category === f) filtered.push(matchedSchemes[k]);
+        if (matchedSchemes[k].scheme.category === f) filtered.push(matchedSchemes[k]);
       }
       showResults(filtered);
     }
@@ -587,9 +664,27 @@ function openModal(id) {
 
   openSchemeId = id;
   var documents = schemeDocuments(scheme);
+  var applicationSteps = scheme.applicationSteps;
   var docsHtml = '';
   for (var i = 0; i < documents.length; i++) {
     docsHtml += '<li>• ' + documents[i] + '</li>';
+  }
+  var applicationStepsHtml = '';
+  if (applicationSteps.length) {
+    applicationStepsHtml = '<ol>' + applicationSteps.map(function(step) {
+      return '<li>' + step + '</li>';
+    }).join('') + '</ol>';
+  } else {
+    applicationStepsHtml = '<p>' +
+      uiText('modal.stepsUnavailable', 'Step-by-step application guidance has not been verified for this listing. Follow the official scheme links below.') +
+      '</p>';
+  }
+  var audienceText = scheme.audience.map(function(group) {
+    return displayLabel('audiences', group);
+  }).join(', ');
+  var coverageText = displayLabel('coverageTypes', scheme.coverage.type);
+  if (scheme.coverage.states.length) {
+    coverageText += ' (' + scheme.coverage.states.join(', ') + ')';
   }
 
   var ageEligibility = scheme.eligibility.minAge === null && scheme.eligibility.maxAge === null
@@ -609,6 +704,11 @@ function openModal(id) {
     ? '<p class="card-ministry"><strong>' + uiText('modal.availability', 'Availability') + ':</strong> ' + availability +
       (scheme.verifiedOn ? ' ' + uiText('modal.checkedOn', 'Checked on') + ' ' + scheme.verifiedOn + '.' : '') + '</p>'
     : '';
+  var reviewNoticeHtml = scheme.verificationStatus === 'needs-review' || !scheme.verifiedOn || !scheme.verificationSource
+    ? '<p class="match-caution">' +
+      uiText('modal.reviewNotice', 'Some details have not been source-verified in this tracker. Confirm current conditions on the official portal.') +
+      '</p>'
+    : '';
   var verificationSourceHtml = scheme.verificationSource
     ? '<p><a href="' + scheme.verificationSource + '" target="_blank" rel="noopener noreferrer">' +
       uiText('modal.source', 'View checked official source') + '</a></p>'
@@ -618,8 +718,14 @@ function openModal(id) {
     '<h2>' + schemeText(scheme, 'name') + '</h2>' +
     '<p class="card-ministry">' + schemeText(scheme, 'ministry') + '</p>' +
     '<span class="badge">' + displayLabel('categories', scheme.category) + '</span>' +
+    '<p class="card-scope">' +
+      uiText('scheme.audience', 'Intended for:') + ' ' + audienceText + ' · ' +
+      uiText('scheme.programType', 'Program type:') + ' ' + displayLabel('programTypes', scheme.programType) + ' · ' +
+      uiText('scheme.coverage', 'Coverage:') + ' ' + coverageText +
+    '</p>' +
     '<p class="desc" style="margin-top:12px">' + schemeText(scheme, 'description') + '</p>' +
     availabilityHtml +
+    reviewNoticeHtml +
     '<div class="card-benefit">💰 ' + schemeText(scheme, 'benefit') + '</div>' +
     '<h3>📋 ' + uiText('modal.eligibility', 'Eligibility') + '</h3>' +
     '<ul>' +
@@ -636,8 +742,11 @@ function openModal(id) {
           return displayLabel('educationLevels', level);
         }).join(', ') + '</li>' +
     '</ul>' +
-    '<h3>📄 ' + uiText('modal.documents', 'Documents Required') + '</h3>' +
+    '<h3>📄 ' + uiText('modal.documents', 'Documents to prepare (confirm official requirements)') + '</h3>' +
+    '<p>' + uiText('modal.documentsNote', 'Document requirements can vary by course, state, and application year. Confirm the current list on the official portal.') + '</p>' +
     '<ul>' + docsHtml + '</ul>' +
+    '<h3>📝 ' + uiText('modal.applicationSteps', 'Application guidance') + '</h3>' +
+    applicationStepsHtml +
     verificationSourceHtml +
     '<a href="' + scheme.link + '" target="_blank" rel="noopener noreferrer" class="apply-btn">' +
       uiText('modal.openPortal', 'Open Official Portal / Scheme Details') + ' →</a>';
