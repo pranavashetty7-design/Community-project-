@@ -152,34 +152,93 @@ main {
   color: #2ecc71;
 }
 
-.state-resource-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 18px 20px;
-  margin-bottom: 18px;
-  border: 1px solid #b7d8c4;
-  border-left: 5px solid #27ae60;
+.official-listings {
+  margin-top: 24px;
+  padding: 20px;
+  border: 1px solid #d5e0e8;
   border-radius: 8px;
-  background: #f0faf3;
+  background: #fff;
 }
 
-.state-resource-card h2 {
-  margin-bottom: 4px;
-  color: #245c39;
-  font-size: 1rem;
+.official-listings > h2 {
+  margin-bottom: 6px;
+  color: #2c3e50;
+  font-size: 1.15rem;
 }
 
-.state-resource-card p {
-  color: #405348;
-  font-size: 0.9rem;
+.official-listings-note,
+.official-listings-updated,
+.listing-source {
+  margin-bottom: 10px;
+  color: #5b6872;
+  font-size: 0.85rem;
 }
 
-.state-resource-card a {
-  flex-shrink: 0;
-  color: #176b3a;
+.official-listings-error {
+  margin: 18px 0;
+  padding: 14px;
+  border-left: 4px solid #d9822b;
+  background: #fff7ed;
+  color: #704214;
+}
+
+.listing-group {
+  margin-top: 12px;
+  border: 1px solid #e1e6ea;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.listing-group summary {
+  padding: 12px 14px;
+  color: #2c3e50;
+  cursor: pointer;
   font-weight: bold;
+}
+
+.listing-cards {
+  display: grid;
+  gap: 8px;
+  padding: 0 12px 12px;
+}
+
+.listing-card {
+  padding: 12px;
+  border: 1px solid #e6eaed;
+  border-radius: 5px;
+  background: #fafcfd;
+}
+
+.listing-card h3 {
+  margin-bottom: 4px;
+  color: #34495e;
+  font-size: 0.95rem;
+}
+
+.listing-meta,
+.listing-status,
+.listing-links,
+.department-deadlines {
+  color: #66727b;
+  font-size: 0.82rem;
+}
+
+.listing-status {
+  margin-top: 4px;
+}
+
+.listing-links {
+  margin-top: 6px;
+}
+
+.listing-links a,
+.listing-source a {
+  color: #176b9b;
+  font-weight: bold;
+}
+
+.department-deadlines {
+  padding: 0 14px 12px 34px;
 }
 
 /* Filters */
@@ -408,10 +467,8 @@ footer p {
 
 /* Responsive */
 @media (max-width: 600px) {
-  .state-resource-card {
-    align-items: stretch;
-    flex-direction: column;
-    gap: 8px;
+  .official-listings {
+    padding: 14px;
   }
 
   .form-row {

@@ -1,0 +1,908 @@
+{
+  "checkedAt": "2026-12-04T15:40:29+00:00",
+  "sources": [
+    {
+      "name": "Karnataka State Scholarship Portal",
+      "url": "https://ssp.karnataka.gov.in/"
+    },
+    {
+      "name": "National Scholarship Portal",
+      "url": "https://scholarships.gov.in/All-Scholarships"
+    }
+  ],
+  "karnataka": {
+    "schemes": [
+      {
+        "id": "354",
+        "name": "SC Post Matric Scholarship(GoI)",
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "355",
+        "name": "Management & NRI Tuition Fee Reimbursement",
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "356",
+        "name": "Hosteller Maintenance Scheme",
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "357",
+        "name": "Ph.D Stipend Scheme",
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "358",
+        "name": "Fee Reimbursement Scheme (Income >2.5 Lakhs to <10 Lakhs)",
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "36",
+        "name": "Postmatric Scholarship for ST Students",
+        "department": "Tribal Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "37",
+        "name": "Management & NRI Tuition Fee Reimbursement",
+        "department": "Tribal Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "38",
+        "name": "Hosteller Maintenance Scheme",
+        "department": "Tribal Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "29",
+        "name": "Vidyasiri Food and Accommodation Scheme",
+        "department": "Backward Classes Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "30",
+        "name": "PostMatric for OBC Students Central/PM Yasasvi",
+        "department": "Backward Classes Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "32",
+        "name": "POST MATRIC SCHOLARSHIP FOR NTSNT STUDENTS",
+        "department": "Backward Classes Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "131",
+        "name": "BCWD Fee Reimbursement",
+        "department": "Backward Classes Welfare Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "287",
+        "name": "Vidyasiri scheme for minorities",
+        "department": "Department of Minority welfare",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "411",
+        "name": "Fee Reimbursement scheme for Minorities",
+        "department": "Department of Minority welfare",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "34",
+        "name": "Postmatric scholarship for SCST Students DTE",
+        "department": "Department of Technical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "35",
+        "name": "Postmatric scholarships for Defense students",
+        "department": "Department of Technical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "101",
+        "name": "PrathibhaPuraskara (Free Fee) Scheme",
+        "department": "Department of Technical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "104",
+        "name": "Sch for Special Category students",
+        "department": "Department of Technical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "43",
+        "name": "Postmatric Scholarhsip for SCST Students DME",
+        "department": "Department of Medical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "353",
+        "name": "Scholarship and incentives Medical",
+        "department": "Department of Medical Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "108",
+        "name": "AYUSH SC ST Postmatric Scholarship",
+        "department": "AYUSH",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "586",
+        "name": "AYUSH Stipend-Incentive",
+        "department": "AYUSH",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "98",
+        "name": "Sandeepani Shishya Vetana",
+        "department": "Karnataka State Brahmin Development Board",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "135",
+        "name": "Scholarship for Disable students",
+        "department": "Department of Disability Welfare",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "136",
+        "name": "Reimbursement for Disable students for Higher and Technical Education",
+        "department": "Department of Disability Welfare",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "210",
+        "name": "MBA MCA Fee Reiumbursment for SCST Students",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "332",
+        "name": "Sanchi Honnamma Scholarship",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "333",
+        "name": "C V Raman Scholarship",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "334",
+        "name": "Kittur Rani Chennamma Puraskara",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "335",
+        "name": "HIV/Leprasy Scholarship",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "339",
+        "name": "Girls Fee Reimbursment",
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "187",
+        "name": "Education Assistance for registered construction workers children",
+        "department": "Karnataka building and other constructions workers",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "168",
+        "name": "Mukhya Mantri Raitha Vidhya Nidhi",
+        "department": "Department of Agriculture(KSDA)",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "309",
+        "name": "MMRVN for Agri Labour children",
+        "department": "Department of Agriculture(KSDA)",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "320",
+        "name": "Fee Reimbursement for Arya Vysya Community",
+        "department": "Karnataka Arya Vysya Community Development Corporation",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "272",
+        "name": "Scholarship to weavers children",
+        "department": "Department of Handlooms and Textiles",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "286",
+        "name": "Scholarship for Children of Taxi Drivers",
+        "department": "Transport Department",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "319",
+        "name": "Chief Minister Meenugarara Vidhyanidhi",
+        "department": "Department of Fisheries",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "352",
+        "name": "Scholarship for students of Sainik schools",
+        "department": "Sainik School",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "564",
+        "name": "Cash Award to Students",
+        "department": "Department of School Education and Literacy",
+        "level": "post-matric",
+        "metricType": "2",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "10",
+        "name": "Pre-Matric Scholarship for children studying in classes 1 to 10 whose parent/s is/are engaged in unclean occupation",
+        "department": "Social Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "315",
+        "name": "Pre-Matric Scholarship for Scheduled Caste students studying in classes 1 to 8 & whose family income is less than 6 lakhs",
+        "department": "Social Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "317",
+        "name": "Pre-Matric Scholarship for Scheduled Caste students studying in classes 9 & 10 & whose family income is below 2.5 lakhs",
+        "department": "Social Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "6",
+        "name": "Pre-Matric Scholarship for Scheduled Tribe students studying in classes 1 to 8 & whose family income is less than 6 lakhs",
+        "department": "Tribal Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "7",
+        "name": "Pre-Matric Scholarship for Scheduled Tribe students studying in classes 9 & 10 & whose family income is below 2.5 lakhs",
+        "department": "Tribal Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "5",
+        "name": "Pre-Matric Scholarship under the ''Pradhan Mantri Yashasvi scheme, merit students belonging to OBC (excluding Category-1) studying in Government Schools in Classes 9 and 10, with a family income less than ?2.5 lakhs.",
+        "department": "Backward Classes Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "12",
+        "name": "Pre-Matric Scholarship for NT/SNT students studying in classes 1 to 10 with family income below 2.5 lakhs",
+        "department": "Backward Classes Welfare Department",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "402",
+        "name": "Pre-matric scholarship for minority students studying in classes 1 to 8 with family income less than one lakh",
+        "department": "Department of Minority welfare",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "102",
+        "name": "Fee reimbursement to students studying in Junior Technical Schools",
+        "department": "Department of Technical Education",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "135",
+        "name": "Pre-Matric Scholarship for differently-abled students studying in classes 1 to 10 (without any caste & income limit)",
+        "department": "Department of Disability Welfare",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "187",
+        "name": "Educational assistance for children of registered construction workers pursuing pre-matric courses, without any caste or income limit - payment will be made to the parent’s Aadhaar-linked account.",
+        "department": "Karnataka building and other constructions workers",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "352",
+        "name": "Maintenance allowance for students studying in Classes 6 to 10 in Sainik Schools.",
+        "department": "Sainik School",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "555",
+        "name": "Incentive allowance for girl students under Inclusive Education / Escort allowance under Inclusive Education / Transport allowance under Inclusive Education / Home-based education allowance under Inclusive Education / Reader allowance under Inclusive Education / Transport/Escort arrangements for students residing in remote areas /Incentive allowance for girl students in Kasturba Gandhi Balika Vidyalayas /Quiz competition under the National Innovation Campaign / Art Festival",
+        "department": "Samagra Shikhana Karnataka",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "id": "571",
+        "name": "Scholarship for students of Class 9 & 10 studying in Government and Aided Schools pursuing Sankrit Studies under the Quality Assurance and Student Motivation Initiative",
+        "department": "Department of School Education and Literacy",
+        "level": "pre-matric",
+        "metricType": "1",
+        "sourceUrl": "https://ssp.karnataka.gov.in/",
+        "eligibilityReviewRequired": true
+      }
+    ],
+    "departmentDeadlines": [
+      {
+        "department": "Social Welfare Department",
+        "level": "post-matric",
+        "applicationEnd": "2027-01-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Tribal Welfare Department",
+        "level": "post-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Backward Classes Welfare Department",
+        "level": "post-matric",
+        "applicationEnd": "2026-11-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Minority welfare",
+        "level": "post-matric",
+        "applicationEnd": "2026-12-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Technical Education",
+        "level": "post-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Karnataka State Brahmin Development Board",
+        "level": "post-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Disability Welfare",
+        "level": "post-matric",
+        "applicationEnd": "2026-11-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Collegiate Education",
+        "level": "post-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Karnataka Arya Vysya Community Development Corporation",
+        "level": "post-matric",
+        "applicationEnd": "2027-01-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Social Welfare Department",
+        "level": "pre-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Tribal Welfare Department",
+        "level": "pre-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Backward Classes Welfare Department",
+        "level": "pre-matric",
+        "applicationEnd": "2026-09-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Minority welfare",
+        "level": "pre-matric",
+        "applicationEnd": "2026-11-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Technical Education",
+        "level": "pre-matric",
+        "applicationEnd": "2026-09-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Department of Disability Welfare",
+        "level": "pre-matric",
+        "applicationEnd": "2026-09-30",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Karnataka building and other constructions workers",
+        "level": "pre-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "department": "Sainik School",
+        "level": "pre-matric",
+        "applicationEnd": "2026-12-31",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      }
+    ],
+    "notices": [
+      {
+        "text": "Scholarship application is open to submit applications for FY 2026-27.",
+        "url": "https://ssp.postmatric.karnataka.gov.in/post_sa_2627/login",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "text": "NSP-OTR registration is mandatory to apply for schemes of the Backward Classes welfare, Scheduled Tribe welfare & Social Welfare departments and to avail scholarship. Click here to register NSP-OTR number.",
+        "url": "https://scholarships.gov.in/otrapplication/#/registration-page",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "text": "Aadhaar seeding to bank account is mandatory for submission of application and to avail scholarship. To check Aadhaar seeding status click here",
+        "url": "https://myaadhaar.uidai.gov.in/bank-seeding-status",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "text": "It is mandatory for Universities/ Educational Boards to publish results details in National Academic Depository (NAD) to display applications of OBC and Minority students for approval.",
+        "url": "https://nad.karnataka.gov.in/#/YuvaNidhi",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      },
+      {
+        "text": "Minority Category students admitted to UG/PG courses through KEA Counselling are invited to apply for the Postmatric Fee Reimbursement Scheme for FY 2025-26. The last date to submit the application is 15 December 2026. Click here to apply:",
+        "url": "https://ssp.postmatric.karnataka.gov.in/post_sa/",
+        "sourceUrl": "https://ssp.karnataka.gov.in/"
+      }
+    ]
+  },
+  "national": {
+    "schemes": [
+      {
+        "name": "Prime Minister'S Scholarship Scheme For Wards Of States/UTs Police Personnel Martyred During Terror/Naxal Attacks (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/warb/PMSS_Guidelines_1197_3001-2023-24.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQonPMSSS.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Prime Minister'S Scholarship Scheme For Central Armed Police Forces And Assam Rifles (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/warb/PMSS_Guidelines_1197_3001-2023-24.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQonPMSSS.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Swanath Scholarship Scheme ( Technical Degree) (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_3039_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_3039_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Pragati Scholarship Scheme For Girl Students ( Technical Degree) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2010_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2010_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Pragati Scholarship Scheme For Girl Students ( Technical Diploma) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2011_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2011_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Saksham Scholarship Scheme For Specially Abled Student ( Technical Diploma) (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2013_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2013_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Saksham Scholarship Scheme For Specially Abled Student ( Technical Degree) (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2012_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2012_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "AICTE - Swanath Scholarship Scheme (Technical Diploma) (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_3038_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_3038_F.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "National Scholarship For Post Graduate Studies (Merit Based Scheme)",
+        "applicationStart": "2026-09-16",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 16-09-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/Guidelines_NATIONAL_SCHOLARSHIP_FOR_POSTGRADUATE_STUDIES_UGC_2324.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQ_NSPG.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Financial Assistance For Education To The Wards Of Beedi/Cine/Iomc/Lsdm- Post Matric (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/Labour_Ministry_Guidelines_of_scholarhsips schemes.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/MinistryofLabour_FAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Financial Assistance For Education To The Wards Of Beedi/Cine/Iomc/Lsdm- Pre Matric (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-10-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Closed on : 31-10-2026 Defective Application Verification Closed on:30-11-2026 Institute Verification Closed on :30-11-2026 DNO/SNO/MNO Verification Open till:15-12-2026",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/Labour_Ministry_Guidelines_of_scholarhsips schemes.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/MinistryofLabour_FAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "PM YASASVI Central Sector Scheme Of Top Class Education In Schools For OBC, EBC And DNT Students (Merit Based Scheme)",
+        "applicationStart": "2026-10-22",
+        "applicationEnd": "2026-11-30",
+        "applicationStatusText": "Scheme Open from : 22-10-2026 Student Application Closed on : 30-11-2026 Defective Application Verification Open till:15-12-2026 Institute Verification Open till:15-12-2026 DNO/SNO/MNO Verification Open till:31-12-2026",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/3061_G.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/not_available.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "PM YASASVI Central Sector Scheme Of Top Class Education In College For OBC, EBC And DNT Students (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/ApprovedmodifieddraftofTopClassCollege.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/not_available.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "National Renewable Energy Fellowship Scheme (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "",
+        "faqUrl": "",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Stipend Scheme For Under Graduate And Post Graduate Studies In Indian Statistical Institute-Kolkata (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/STIPEND_STATICAL_GUIDLLINES.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/not_available.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Icar National Talent Scholarship(Nts-Ug) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/GuidelinesforICAR_NTS_Scholarship_3103_3104.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQsforICAR_NTS-UG_3103.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Icar Post Graduate Scholarship(Pgs) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/RevisedGuidelinesforICAR_JRF_SRFandPG_Scholarship_3105_3106.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQsforICAR _PGS_Scholarship_3105.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Icar National Talent Scholarship(Nts-Pg) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/GuidelinesforICAR_NTS_Scholarship_3103_3104.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQsforICAR_NTS-PG_3104.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Icar Junior Research Fellowships(Jrf) And Senior Research Fellowships(Srf) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/RevisedGuidelinesforICAR_JRF_SRFandPG_Scholarship_3105_3106.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQsforICAR_JRF(PGS)_SRF(PGS)forPh.Dstudents_3106.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Central Sector Scholarship Of Top Class Education For SC Students (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/Top_Class_Education_Scheme_2018.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/Top_Class_Education_Scheme_2018_FAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Scholarship For Top Class Education For Students With Disabilities (Welfare Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDGuidelines_1.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDFAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Pre Matric Scholarship For Students With Disabilities (Welfare Based Scheme)",
+        "applicationStart": "2026-07-25",
+        "applicationEnd": "2026-10-31",
+        "applicationStatusText": "Scheme Open from : 25-07-2026 Student Application Closed on : 31-10-2026 Defective Application Verification Closed on:15-11-2026 Institute Verification Closed on :15-11-2026 DNO/SNO/MNO Verification Closed on:30-11-2026",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDGuidelines_1.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDFAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Post Matric Scholarship For Students With Disabilities (Welfare Based Scheme)",
+        "applicationStart": "2026-07-25",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 25-07-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDGuidelines_1.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/DEPDFAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "National Means Cum Merit Scholarship (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-11-15",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Closed on : 15-11-2026 Defective Application Verification Closed on:30-11-2026 Institute Verification Closed on :30-11-2026 DNO/SNO/MNO Verification Open till:15-12-2026",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/NMMSSGuidelines.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/NMSSS_FAQ.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "PM-USP – Central Sector Scheme Of Scholarship For College And University Students (CSSS) (Merit Based Scheme)",
+        "applicationStart": "2026-06-02",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 02-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/FAQ_DOHE_CSSS.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "National Fellowship And Scholarship For Higher Education Of ST Students - Scholarship (Formally Top Class Education For Schedule Tribe Students) (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/tribalfellowshipguideline.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/schemeGuidelines/tribalfellowshipfaq.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      },
+      {
+        "name": "Prime Minister'S Scholarship Scheme For Ministry Of Railways (Merit Based Scheme)",
+        "applicationStart": "2026-06-01",
+        "applicationEnd": "2026-12-31",
+        "applicationStatusText": "Scheme Open from : 01-06-2026 Student Application Open till : 31-12-2026 Defective Application Verification Open till:15-01-2027 Institute Verification Open till:15-01-2027 DNO/SNO/MNO Verification Open till:31-01-2027",
+        "specificationsUrl": "https://scholarships.gov.in/public/schemeGuidelines/MORB_GL.pdf",
+        "faqUrl": "https://scholarships.gov.in/public/FAQ/FAQs_1198.pdf",
+        "sourceUrl": "https://scholarships.gov.in/All-Scholarships",
+        "eligibilityReviewRequired": true
+      }
+    ]
+  }
+}

@@ -18,12 +18,86 @@ var languageLoading = false;
 var requestedLanguage = 'en';
 var openSchemeId = null;
 var selectedState = '';
+var officialListings = null;
+var officialListingsPromise = null;
+var officialListingsLoading = false;
+var officialListingsError = false;
 
 function uiText(key, fallback) {
   if (currentLanguage === 'kn' && kannadaTranslations && kannadaTranslations.ui[key]) {
     return kannadaTranslations.ui[key];
   }
   return fallback;
+}
+
+function addTextElement(parent, tagName, className, text) {
+  var element = document.createElement(tagName);
+  if (className) element.className = className;
+  element.textContent = text;
+  parent.appendChild(element);
+  return element;
+}
+
+function addOfficialLink(parent, url, label) {
+  var parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch (error) {
+    return;
+  }
+  if (
+    parsedUrl.protocol !== 'https:' ||
+    (parsedUrl.hostname !== 'ssp.karnataka.gov.in' &&
+      parsedUrl.hostname !== 'scholarships.gov.in')
+  ) return;
+
+  var link = addTextElement(parent, 'a', '', label);
+  link.href = parsedUrl.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+}
+
+function loadOfficialListings() {
+  if (officialListings) return Promise.resolve(officialListings);
+  if (officialListingsPromise) return officialListingsPromise;
+
+  var container = document.getElementById('official-listings');
+  container.textContent = uiText('listings.loading', 'Loading current official listings...');
+  officialListingsLoading = true;
+  officialListingsError = false;
+  officialListingsPromise = fetch('data/official-listings.json')
+    .then(function(response) {
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      return response.json();
+    })
+    .then(function(data) {
+      if (
+        !data.karnataka ||
+        !Array.isArray(data.karnataka.schemes) ||
+        !Array.isArray(data.karnataka.departmentDeadlines) ||
+        !data.national ||
+        !Array.isArray(data.national.schemes)
+      ) throw new Error('Invalid official listing data');
+      officialListings = data;
+      officialListingsLoading = false;
+      officialListingsError = false;
+      officialListingsPromise = null;
+      renderOfficialListings();
+      return data;
+    })
+    .catch(function(error) {
+      officialListingsLoading = false;
+      officialListingsError = true;
+      officialListingsPromise = null;
+      console.error('Could not load official scholarship listings:', error);
+      container.textContent = uiText(
+        'listings.loadError',
+        'The latest official listings could not be loaded. Your profile matches above are still available.'
+      );
+      container.className = 'official-listings-error';
+      return null;
+    });
+  return officialListingsPromise;
 }
 
 function setDataStatus(key) {
@@ -109,7 +183,7 @@ function applyLanguage(language) {
 
   languageStatus.textContent = '';
   setDataStatus(currentDataStatus);
-  renderStateResource();
+  renderOfficialListings();
 
   if (resultsSection.style.display !== 'none') {
     var activeFilter = document.querySelector('.filter-btn.active');
@@ -213,9 +287,11 @@ form.addEventListener('submit', function(e) {
   selectedState = profile.state;
   matchedSchemes = checkEligibility(profile);
   showResults(matchedSchemes);
-  renderStateResource();
 
   resultsSection.style.display = 'block';
+  loadOfficialListings().then(function() {
+    renderOfficialListings();
+  });
   resultsSection.scrollIntoView({ behavior: 'smooth' });
 
   // reset filter
@@ -275,26 +351,204 @@ function showResults(list) {
   }
 }
 
-function renderStateResource() {
-  var resource = document.getElementById('state-resource');
-  if (selectedState !== 'Karnataka') {
-    resource.innerHTML = '';
+function renderOfficialListings() {
+  var container = document.getElementById('official-listings');
+  container.className = '';
+  container.textContent = '';
+  if (!selectedState) return;
+  if (!officialListings) {
+    if (officialListingsLoading) {
+      container.textContent = uiText('listings.loading', 'Loading current official listings...');
+    } else if (officialListingsError) {
+      container.className = 'official-listings-error';
+      container.textContent = uiText(
+        'listings.loadError',
+        'The latest official listings could not be loaded. Your profile matches above are still available.'
+      );
+    }
     return;
   }
 
-  resource.innerHTML =
-    '<aside class="state-resource-card">' +
-      '<div>' +
-        '<h2>' + uiText('karnataka.portal.title', 'Karnataka scholarships') + '</h2>' +
-        '<p>' + uiText(
-          'karnataka.portal.description',
-          'Check the official State Scholarship Portal for current Karnataka schemes and department-specific deadlines. Eligibility and dates can vary; confirm details on the portal.'
-        ) + '</p>' +
-      '</div>' +
-      '<a href="https://ssp.karnataka.gov.in/" target="_blank" rel="noopener noreferrer">' +
-        uiText('karnataka.portal.link', 'Open Karnataka State Scholarship Portal') +
-      '</a>' +
-    '</aside>';
+  var isKarnataka = selectedState === 'Karnataka';
+  var section = document.createElement('section');
+  section.className = 'official-listings';
+  addTextElement(
+    section,
+    'h2',
+    '',
+    uiText(
+      isKarnataka ? 'listings.karnatakaTitle' : 'listings.nationalTitle',
+      isKarnataka ? 'Official scholarship listings for Karnataka' : 'National scholarship listings'
+    )
+  );
+  addTextElement(
+    section,
+    'p',
+    'official-listings-note',
+    uiText(
+      'listings.reviewNote',
+      'These are official listings, not eligibility matches. Check the linked scheme guidelines for eligibility and benefits before applying.'
+    )
+  );
+
+  if (officialListings.checkedAt) {
+    var checkedAt = new Date(officialListings.checkedAt);
+    if (!isNaN(checkedAt.getTime())) {
+      addTextElement(
+        section,
+        'p',
+        'official-listings-updated',
+        uiText('listings.updated', 'Source pages last checked:') + ' ' +
+          checkedAt.toLocaleString(currentLanguage === 'kn' ? 'kn-IN' : 'en-IN')
+      );
+    }
+  }
+
+  if (isKarnataka) {
+    renderKarnatakaListings(section, officialListings.karnataka);
+  }
+  renderNationalListings(section, officialListings.national);
+
+  container.appendChild(section);
+}
+
+function renderListingGroup(parent, titleKey, fallbackTitle, schemes) {
+  var details = document.createElement('details');
+  details.className = 'listing-group';
+  var summary = document.createElement('summary');
+  summary.textContent = uiText(titleKey, fallbackTitle) + ' (' + schemes.length + ')';
+  details.appendChild(summary);
+  var list = document.createElement('div');
+  list.className = 'listing-cards';
+
+  for (var i = 0; i < schemes.length; i++) {
+    var scheme = schemes[i];
+    var card = document.createElement('article');
+    card.className = 'listing-card';
+    addTextElement(card, 'h3', '', scheme.name || uiText('listings.unnamed', 'Unnamed scheme'));
+    var metadata = [scheme.department, scheme.level].filter(Boolean).join(' · ');
+    if (metadata) addTextElement(card, 'p', 'listing-meta', metadata);
+    list.appendChild(card);
+  }
+
+  details.appendChild(list);
+  parent.appendChild(details);
+}
+
+function renderKarnatakaListings(parent, data) {
+  var sourceBlock = document.createElement('div');
+  sourceBlock.className = 'listing-source';
+  addOfficialLink(
+    sourceBlock,
+    'https://ssp.karnataka.gov.in/',
+    uiText('listings.karnatakaSource', 'Karnataka State Scholarship Portal source')
+  );
+  parent.appendChild(sourceBlock);
+
+  var schemes = data.schemes || [];
+  var preMatric = schemes.filter(function(scheme) { return scheme.level === 'pre-matric'; });
+  var postMatric = schemes.filter(function(scheme) { return scheme.level === 'post-matric'; });
+  var other = schemes.filter(function(scheme) {
+    return scheme.level !== 'pre-matric' && scheme.level !== 'post-matric';
+  });
+  renderListingGroup(parent, 'listings.preMatric', 'Pre-matric', preMatric);
+  renderListingGroup(parent, 'listings.postMatric', 'Post-matric', postMatric);
+  if (other.length) renderListingGroup(parent, 'listings.other', 'Other Karnataka listings', other);
+
+  var deadlines = data.departmentDeadlines || [];
+  if (deadlines.length) {
+    var deadlineDetails = document.createElement('details');
+    deadlineDetails.className = 'listing-group';
+    var deadlineSummary = document.createElement('summary');
+    deadlineSummary.textContent =
+      uiText('listings.departmentDeadlines', 'Department deadlines (not scheme-specific)') +
+      ' (' + deadlines.length + ')';
+    deadlineDetails.appendChild(deadlineSummary);
+    var deadlineList = document.createElement('ul');
+    deadlineList.className = 'department-deadlines';
+
+    for (var i = 0; i < deadlines.length; i++) {
+      var deadline = deadlines[i];
+      var deadlineText = [deadline.department, deadline.level, deadline.applicationEnd]
+        .filter(Boolean)
+        .join(' · ');
+      addTextElement(deadlineList, 'li', '', deadlineText);
+    }
+
+    deadlineDetails.appendChild(deadlineList);
+    parent.appendChild(deadlineDetails);
+  }
+}
+
+function renderNationalListings(parent, data) {
+  var national = data.schemes || [];
+  var nationalDetails = document.createElement('details');
+  nationalDetails.className = 'listing-group';
+  var summary = document.createElement('summary');
+  summary.textContent =
+    uiText('listings.nationalGroup', 'National Scholarship Portal listings') +
+    ' (' + national.length + ')';
+  nationalDetails.appendChild(summary);
+
+  var sourceBlock = document.createElement('div');
+  sourceBlock.className = 'listing-source';
+  addOfficialLink(
+    sourceBlock,
+    'https://scholarships.gov.in/All-Scholarships',
+    uiText('listings.nationalSource', 'National Scholarship Portal source')
+  );
+  nationalDetails.appendChild(sourceBlock);
+
+  var list = document.createElement('div');
+  list.className = 'listing-cards';
+  for (var i = 0; i < national.length; i++) {
+    var scheme = national[i];
+    var card = document.createElement('article');
+    card.className = 'listing-card';
+    addTextElement(card, 'h3', '', scheme.name || uiText('listings.unnamed', 'Unnamed scheme'));
+
+    if (scheme.applicationEnd) {
+      addTextElement(
+        card,
+        'p',
+        'listing-meta',
+        uiText('listings.applicationEnd', 'Application closing date:') + ' ' +
+          formatListingDate(scheme.applicationEnd)
+      );
+    } else {
+      addTextElement(
+        card,
+        'p',
+        'listing-meta',
+        uiText('listings.dateUnavailable', 'No application closing date listed')
+      );
+    }
+    if (scheme.applicationStatusText) {
+      addTextElement(card, 'p', 'listing-status', scheme.applicationStatusText);
+    }
+
+    var links = document.createElement('p');
+    links.className = 'listing-links';
+    if (scheme.specificationsUrl) {
+      addOfficialLink(links, scheme.specificationsUrl, uiText('listings.guidelines', 'Scheme guidelines'));
+    }
+    if (scheme.faqUrl) {
+      if (links.childNodes.length) links.appendChild(document.createTextNode(' · '));
+      addOfficialLink(links, scheme.faqUrl, uiText('listings.faq', 'FAQ'));
+    }
+    if (links.childNodes.length) card.appendChild(links);
+    list.appendChild(card);
+  }
+
+  nationalDetails.appendChild(list);
+  parent.appendChild(nationalDetails);
+}
+
+function formatListingDate(value) {
+  var date = new Date(value + 'T00:00:00');
+  return isNaN(date.getTime())
+    ? value
+    : date.toLocaleDateString(currentLanguage === 'kn' ? 'kn-IN' : 'en-IN');
 }
 
 // Filters
