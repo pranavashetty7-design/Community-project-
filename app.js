@@ -34,12 +34,189 @@ var recentlyViewed = [];
 var recentSearches = [];
 var activeSearchQuery = '';
 var activeDiscoveryCategory = 'all';
+var comparedSchemeIds = [];
 
 function findSchemeById(id) {
   for (var i = 0; i < schemes.length; i++) {
     if (schemes[i].id === id) return schemes[i];
   }
   return null;
+}
+
+function comparisonEligibility(scheme) {
+  var e = scheme.eligibility || {};
+  var parts = [];
+  if (e.education && e.education.length) parts.push(uiText('comparison.education', 'Education') + ': ' + e.education.map(function(level) { return displayLabel('educationLevels', level); }).join(', '));
+  if (e.categories && e.categories.length) parts.push(uiText('comparison.categories', 'Categories') + ': ' + e.categories.map(function(category) { return uiText('category.' + category, category); }).join(', '));
+  if (e.gender && e.gender !== 'All') parts.push(uiText('comparison.gender', 'Gender') + ': ' + displayLabel('genders', e.gender));
+  if (typeof e.minAge === 'number' || typeof e.maxAge === 'number') {
+    var ageRange = typeof e.minAge === 'number' && typeof e.maxAge === 'number'
+      ? e.minAge + '–' + e.maxAge
+      : (typeof e.minAge === 'number' ? '≥ ' + e.minAge : '≤ ' + e.maxAge);
+    parts.push(uiText('comparison.age', 'Age') + ': ' + ageRange);
+  }
+  if (typeof e.maxIncome === 'number') parts.push(uiText('comparison.income', 'Family income up to') + ' ₹' + e.maxIncome.toLocaleString('en-IN'));
+  if (e.disabilityOnly) parts.push(uiText('comparison.disabilityOnly', 'Applicants with disabilities only'));
+  if (scheme.coverage && scheme.coverage.type === 'state' && Array.isArray(scheme.coverage.states) && scheme.coverage.states.length) {
+    parts.push(uiText('comparison.stateCoverage', 'State coverage') + ': ' + scheme.coverage.states.join(', '));
+  }
+  if (e.note) parts.push(e.note);
+  return parts.length ? parts.join('; ') : uiText('comparison.checkConditions', 'See official scheme conditions');
+}
+
+function updateCompareButtons(clickedButton) {
+  var buttons = document.querySelectorAll('.compare-btn');
+  var clickedButtonFound = false;
+  for (var i = 0; i < buttons.length; i++) {
+    var button = buttons[i];
+    if (button === clickedButton) clickedButtonFound = true;
+    var id = Number(button.getAttribute('data-scheme-id'));
+    var isSelected = comparedSchemeIds.indexOf(id) !== -1;
+    button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+    button.textContent = isSelected
+      ? uiText('comparison.selectedButton', '✓ Selected to compare')
+      : uiText('comparison.compareButton', 'Compare');
+  }
+  if (clickedButton && !clickedButtonFound) {
+    var clickedSelected = comparedSchemeIds.indexOf(Number(clickedButton.getAttribute('data-scheme-id'))) !== -1;
+    clickedButton.setAttribute('aria-pressed', clickedSelected ? 'true' : 'false');
+    clickedButton.textContent = clickedSelected
+      ? uiText('comparison.selectedButton', '✓ Selected to compare')
+      : uiText('comparison.compareButton', 'Compare');
+  }
+}
+
+function renderComparison() {
+  var selection = document.getElementById('comparison-selection');
+  var results = document.getElementById('comparison-results');
+  var status = document.getElementById('comparison-status');
+  var clearBtn = document.getElementById('clear-comparison');
+  if (!selection || !results || !status) return;
+  var selected = comparedSchemeIds.map(findSchemeById).filter(Boolean);
+  selection.textContent = ''; results.textContent = '';
+  if (clearBtn) clearBtn.style.display = selected.length ? 'inline-block' : 'none';
+  status.textContent = selected.length < 2
+    ? (selected.length
+      ? uiText('comparison.selectAnother', 'Select one more scholarship to start comparing.')
+      : uiText('comparison.instructions', 'Select two or more scholarships to compare benefits, eligibility, documents, deadlines, and renewal conditions.'))
+    : uiText('comparison.selectedCount', '{count} scholarships selected for comparison.').replace('{count}', selected.length);
+  selected.forEach(function(scheme) {
+    var chip = document.createElement('span'); chip.className = 'comparison-chip'; chip.appendChild(document.createTextNode(schemeText(scheme, 'name') + ' '));
+    var remove = document.createElement('button'); remove.type = 'button'; remove.textContent = '×'; remove.setAttribute('aria-label', uiText('comparison.remove', 'Remove') + ' ' + schemeText(scheme, 'name'));
+    remove.addEventListener('click', function() { toggleComparison(scheme.id); }); chip.appendChild(remove); selection.appendChild(chip);
+  });
+  updateCompareButtons();
+  if (selected.length < 2) return;
+  var fields = [
+    [uiText('comparison.benefit', 'Financial benefit'), function(s) { return schemeText(s, 'benefit'); }],
+    [uiText('comparison.eligibility', 'Eligibility requirements'), comparisonEligibility],
+    [uiText('comparison.documents', 'Required documents'), function(s) { return schemeDocuments(s).join(', ') || uiText('comparison.notListed', 'Not listed'); }],
+    [uiText('comparison.deadline', 'Application deadline'), function(s) {
+      var d = DashboardHelpers.getDeadlineInfo(s.applicationDeadline, new Date());
+      if (!s.applicationDeadline) return uiText('comparison.deadlineNotListed', 'Not listed — check the official portal');
+      if (!d) return formatListingDate(s.applicationDeadline) + ' (' + uiText('comparison.statusUnknown', 'status unknown') + ')';
+      return formatListingDate(s.applicationDeadline) + (d.isUpcoming
+        ? ' (' + uiText('comparison.open', 'Open / confirm') + ')'
+        : ' (' + uiText('comparison.closed', 'Closed') + ')');
+    }],
+    [uiText('comparison.renewal', 'Renewal conditions'), function(s) {
+      var eligibilityNote = s.eligibility && s.eligibility.note;
+      if (s.renewalConditions) return s.renewalConditions;
+      if (eligibilityNote && /(renewal|continuation)/i.test(eligibilityNote)) return eligibilityNote;
+      return uiText('comparison.renewalNotListed', 'Not listed — confirm renewal and academic-progress rules on the official portal.');
+    }]
+  ];
+  var table = document.createElement('table'); table.className = 'comparison-table';
+  var thead = document.createElement('thead'); var header = document.createElement('tr'); header.appendChild(document.createElement('th')).textContent = uiText('comparison.heading', 'Compare');
+  selected.forEach(function(s) { var th = document.createElement('th'); th.textContent = schemeText(s, 'name'); header.appendChild(th); }); thead.appendChild(header); table.appendChild(thead);
+  var tbody = document.createElement('tbody');
+  fields.forEach(function(field) { var row = document.createElement('tr'); var label = document.createElement('th'); label.scope = 'row'; label.textContent = field[0]; row.appendChild(label); var values = selected.map(field[1]); var differs = values.some(function(value) { return value !== values[0]; }); values.forEach(function(value) { var cell = document.createElement('td'); cell.textContent = value; if (differs) cell.className = 'comparison-difference'; row.appendChild(cell); }); tbody.appendChild(row); });
+  table.appendChild(tbody); results.appendChild(table);
+  var note = document.createElement('p'); note.className = 'comparison-note'; note.textContent = uiText('comparison.note', 'Highlighted cells show important differences. Always confirm current rules on the official portal.'); results.appendChild(note);
+}
+
+function toggleComparison(id, clickedButton) {
+  var scheme = findSchemeById(id);
+  if (!scheme || scheme.programType !== 'scholarship') return;
+  var pos = comparedSchemeIds.indexOf(id);
+  if (pos === -1) comparedSchemeIds.push(id);
+  else comparedSchemeIds.splice(pos, 1);
+  renderComparison();
+  updateCompareButtons(clickedButton);
+}
+
+function createCompareButton(id) {
+  var btn = document.createElement('button');
+  var selected = comparedSchemeIds.indexOf(id) !== -1;
+  btn.type = 'button';
+  btn.className = 'compare-btn';
+  btn.setAttribute('data-scheme-id', id);
+  btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
+  btn.textContent = selected
+    ? uiText('comparison.selectedButton', '✓ Selected to compare')
+    : uiText('comparison.compareButton', 'Compare');
+  btn.addEventListener('click', function() { toggleComparison(id, btn); });
+  return btn;
+}
+
+function appendCompareButton(parent, id) {
+  var scheme = findSchemeById(id);
+  if (scheme && scheme.programType === 'scholarship') {
+    parent.appendChild(createCompareButton(id));
+  }
+}
+
+function renderRelatedScholarships(scheme, parent) {
+  if (scheme.programType !== 'scholarship') return;
+  var related = DashboardHelpers.getRelatedScholarships(schemes, scheme, 3, studentProfile, new Date());
+  if (!related.length) return;
+
+  var section = document.createElement('section');
+  section.className = 'related-scholarships';
+  var heading = document.createElement('h3');
+  heading.textContent = uiText('related.title', 'Related scholarships');
+  section.appendChild(heading);
+  var note = document.createElement('p');
+  note.textContent = studentProfile
+    ? uiText('related.profileNote', 'Suggestions are ranked by your education level, eligibility fit, and benefit similarity. Check all scheme-specific conditions.')
+    : uiText('related.generalNote', 'These scholarships have similar categories, study levels, funding aims, or benefits.');
+  section.appendChild(note);
+
+  related.forEach(function(item) {
+    var card = document.createElement('div');
+    card.className = 'related-scholarship';
+    var title = document.createElement('h4');
+    title.textContent = schemeText(item.scheme, 'name');
+    card.appendChild(title);
+    var reason = item.matchesProfile
+      ? uiText('dashboard.recommended.reason.profile', 'Matches your profile')
+      : (item.restrictions.length
+        ? uiText('related.checkEligibility', 'Review eligibility: ') + formatRestrictionList(item.restrictions)
+        : uiText('related.similarBenefits', 'Similar benefits or study level'));
+    var reasonElement = document.createElement('p');
+    reasonElement.className = 'related-reason';
+    reasonElement.textContent = item.benefitSimilarity
+      ? reason + ' · ' + uiText('related.benefitSimilarity', 'similar benefit range')
+      : reason;
+    card.appendChild(reasonElement);
+    var benefit = document.createElement('p');
+    benefit.textContent = schemeText(item.scheme, 'benefit');
+    card.appendChild(benefit);
+    var deadline = createDeadlinePill(item.deadlineInfo);
+    if (deadline) card.appendChild(deadline);
+    var actions = document.createElement('div');
+    actions.className = 'mini-scheme-actions';
+    var details = document.createElement('button');
+    details.type = 'button';
+    details.className = 'mini-link-btn';
+    details.textContent = uiText('card.details', 'View Details');
+    details.addEventListener('click', function() { openModal(item.scheme.id); });
+    actions.appendChild(details);
+    appendCompareButton(actions, item.scheme.id);
+    card.appendChild(actions);
+    section.appendChild(card);
+  });
+  parent.appendChild(section);
 }
 
 function isBookmarked(id) {
@@ -434,6 +611,7 @@ function applyLanguage(language) {
   updateNetworkStatus();
   renderOfficialListings();
   renderDashboard();
+  renderComparison();
 
   if (resultsSection.style.display !== 'none') {
     showResults(getVisibleFilteredSchemes());
@@ -585,15 +763,20 @@ function formatDeadlineDaysLeft(daysLeft) {
 }
 
 function deadlineUrgencyClass(urgency) {
+  if (urgency === 'closed') return 'tag-deadline-closed';
   if (urgency === 'critical') return 'tag-deadline-critical';
   if (urgency === 'soon') return 'tag-deadline-soon';
   return 'tag-deadline-normal';
 }
 
 function createDeadlinePill(deadlineInfo) {
-  if (!deadlineInfo || !deadlineInfo.isUpcoming) return null;
+  if (!deadlineInfo) return null;
   var pill = document.createElement('span');
   pill.className = 'card-deadline-pill ' + deadlineUrgencyClass(deadlineInfo.urgency);
+  if (!deadlineInfo.isUpcoming) {
+    pill.textContent = 'Application closed: ' + formatListingDate(deadlineInfo.dateStr);
+    return pill;
+  }
   var dateText = formatListingDate(deadlineInfo.dateStr);
   pill.textContent = '⏰ ' +
     uiText('dashboard.deadlines.badge', 'Deadline: {date}').replace('{date}', dateText) +
@@ -655,6 +838,7 @@ function createMiniSchemeCard(scheme, options) {
   detailsBtn.addEventListener('click', function() {
     openModal(scheme.id);
   });
+  appendCompareButton(actions, scheme.id);
   actions.appendChild(createBookmarkButton(scheme.id));
   card.appendChild(actions);
 
@@ -751,6 +935,8 @@ function renderRecommendedPanel() {
         .replace('{category}', uiText('category.' + item.reasonCategory, item.reasonCategory));
     } else if (item.reasonKey === 'deadline') {
       reasonText = uiText('dashboard.recommended.reason.deadline', 'Applications open');
+    } else if (item.reasonKey === 'alternative') {
+      reasonText = uiText('related.alternative', 'Alternative — review: ') + formatRestrictionList(item.restrictions);
     } else if (item.reasonKey === 'popular') {
       reasonText = uiText('dashboard.recommended.reason.popular', 'Verified national scheme');
     } else {
@@ -763,6 +949,24 @@ function renderRecommendedPanel() {
       deadlineInfo: item.deadlineInfo
     }));
   }
+}
+
+function formatRestrictionList(restrictions) {
+  var labels = {
+    'income limit': 'related.restriction.income',
+    'gender requirement': 'related.restriction.gender',
+    'category requirement': 'related.restriction.category',
+    'education level': 'related.restriction.education',
+    'disability requirement': 'related.restriction.disability',
+    'minimum age': 'related.restriction.minimumAge',
+    'maximum age': 'related.restriction.maximumAge'
+  };
+  return (restrictions || []).map(function(restriction) {
+    if (restriction.indexOf('state coverage: ') === 0) {
+      return uiText('related.restriction.state', 'State coverage') + restriction.slice('state coverage: '.length);
+    }
+    return labels[restriction] ? uiText(labels[restriction], restriction) : restriction;
+  }).join(', ');
 }
 
 function renderUpcomingDeadlinesPanel(upcomingDeadlines) {
@@ -1154,6 +1358,7 @@ function showResults(list) {
         openModal(schemeId);
       });
     })(s.id);
+    appendCompareButton(actions, s.id);
     actions.appendChild(createBookmarkButton(s.id));
     card.appendChild(actions);
 
@@ -1546,9 +1751,11 @@ function openModal(id, skipHistory) {
     '<a href="' + DashboardHelpers.escapeHtml(scheme.link) + '" target="_blank" rel="noopener noreferrer" class="apply-btn">' +
       DashboardHelpers.escapeHtml(uiText('modal.openPortal', 'Open Official Portal / Scheme Details')) + ' →</a>';
 
+  renderRelatedScholarships(scheme, modalBody);
   var modalMetaActions = document.getElementById('modal-meta-actions');
   var modalDeadlinePill = createDeadlinePill(deadlineInfo);
   if (modalDeadlinePill) modalMetaActions.appendChild(modalDeadlinePill);
+  appendCompareButton(modalMetaActions, scheme.id);
   modalMetaActions.appendChild(createBookmarkButton(scheme.id));
 
   modalBg.style.display = 'flex';
@@ -1562,6 +1769,11 @@ document.getElementById('dashboard-profile-cta').addEventListener('click', funct
   }
   var ageInput = document.getElementById('age');
   if (ageInput) ageInput.focus();
+});
+
+document.getElementById('clear-comparison').addEventListener('click', function() {
+  comparedSchemeIds = [];
+  renderComparison();
 });
 
 document.getElementById('scheme-search-form').addEventListener('submit', function(e) {
