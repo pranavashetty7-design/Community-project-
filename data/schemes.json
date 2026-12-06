@@ -197,6 +197,7 @@
       "states": []
     },
     "description": "Merit-based scholarship for students scoring above 80th percentile in class 12th board exams.",
+    "selectionProcess": "Merit is based on Class XII board results above the 80th percentile, subject to the official scheme rules.",
     "eligibility": {
       "maxIncome": 450000,
       "education": [
@@ -245,6 +246,7 @@
       "states": []
     },
     "description": "Scholarship for meritorious students from economically weaker sections to reduce dropout rate at class 8.",
+    "selectionProcess": "Selection is through the State/UT examination after Class VIII.",
     "eligibility": {
       "maxIncome": 350000,
       "education": [

@@ -71,6 +71,153 @@
     };
   }
 
+  function getDeadlineStatus(applicationStart, applicationEnd, referenceDate) {
+    var ref = toLocalMidnight(referenceDate || new Date());
+    if (!ref) return 'unverified';
+    var start = parseIsoDateLocal(applicationStart);
+    var end = parseIsoDateLocal(applicationEnd);
+    if (end && end < ref) return 'closed';
+    if (start && start > ref) return 'upcoming';
+    if (end && end >= ref) return 'active';
+    return 'unverified';
+  }
+
+  function findOfficialNationalListing(scheme, listings) {
+    if (!scheme || !listings || !Array.isArray(listings.national && listings.national.schemes)) return -1;
+    var name = String(scheme.name || '').toLowerCase();
+    var national = listings.national.schemes;
+    for (var i = 0; i < national.length; i++) {
+      var officialName = String(national[i].name || '').toLowerCase();
+      if (name.indexOf('pragati') !== -1 && officialName.indexOf('pragati') !== -1 && officialName.indexOf('degree') !== -1) return i;
+      if (
+        name.indexOf('central sector scheme of scholarships') !== -1 &&
+        officialName.indexOf('csss') !== -1
+      ) return i;
+      if (
+        name.indexOf('means-cum-merit') !== -1 &&
+        (officialName.indexOf('means-cum-merit') !== -1 || officialName.indexOf('nmmss') !== -1)
+      ) return i;
+      if (
+        name.indexOf('post matric scholarship for sc') !== -1 &&
+        officialName.indexOf('post matric scholarship') !== -1 &&
+        officialName.indexOf('sc') !== -1
+      ) return i;
+      if (
+        name.indexOf('pre matric scholarship for st') !== -1 &&
+        officialName.indexOf('pre matric scholarship') !== -1 &&
+        officialName.indexOf('st') !== -1
+      ) return i;
+      if (
+        name.indexOf('wards of ex-servicemen') !== -1 &&
+        officialName.indexOf('ex-servicemen') !== -1
+      ) return i;
+    }
+    return -1;
+  }
+
+  function getDeadlineManagementItems(schemes, officialListings, referenceDate) {
+    var ref = referenceDate || new Date();
+    var items = [];
+    var consumedNationalListings = {};
+    var national = officialListings && officialListings.national && Array.isArray(officialListings.national.schemes)
+      ? officialListings.national.schemes
+      : [];
+    var feedAgeDays = officialListings && officialListings.checkedAt
+      ? daysBetweenDates(new Date(officialListings.checkedAt), ref)
+      : null;
+    var officialFeedChecked = feedAgeDays !== null && feedAgeDays >= 0 && feedAgeDays <= 14;
+
+    if (Array.isArray(schemes)) {
+      for (var i = 0; i < schemes.length; i++) {
+        var scheme = schemes[i];
+        if (!scheme || scheme.programType !== 'scholarship') continue;
+        var officialIndex = findOfficialNationalListing(scheme, officialListings);
+        var official = officialIndex >= 0 ? national[officialIndex] : null;
+        if (official) consumedNationalListings[officialIndex] = true;
+        var start = (official && official.applicationStart) || scheme.applicationStart || null;
+        var end = (official && official.applicationEnd) || scheme.applicationDeadline || null;
+        var sourceUrl = (official && official.sourceUrl) || scheme.verificationSource || scheme.link;
+        var hasOfficialDeadline = Boolean(official && official.applicationEnd && official.sourceUrl && officialFeedChecked);
+        items.push({
+          source: 'curated',
+          schemeId: scheme.id,
+          scheme: scheme,
+          title: scheme.name,
+          subtitle: scheme.ministry || '',
+          applicationStart: start,
+          applicationEnd: end,
+          status: getDeadlineStatus(start, end, ref),
+          deadlineVerified: hasOfficialDeadline,
+          verificationDate: officialListings && officialListings.checkedAt || scheme.verifiedOn || '',
+          url: scheme.link,
+          faqUrl: (official && official.faqUrl) || scheme.faqUrl || null,
+          sourceUrl: sourceUrl
+        });
+      }
+    }
+
+    for (var n = 0; n < national.length; n++) {
+      var listing = national[n];
+      if (!listing || consumedNationalListings[n]) continue;
+      var listingStart = listing.applicationStart || null;
+      var listingEnd = listing.applicationEnd || null;
+      items.push({
+        source: 'official',
+        schemeId: null,
+        scheme: null,
+        title: listing.name || 'National scholarship',
+        subtitle: 'National Scholarship Portal',
+        applicationStart: listingStart,
+        applicationEnd: listingEnd,
+        status: getDeadlineStatus(listingStart, listingEnd, ref),
+        deadlineVerified: Boolean(listingEnd && listing.sourceUrl && officialFeedChecked),
+        verificationDate: officialListings.checkedAt || '',
+        url: listing.sourceUrl || 'https://scholarships.gov.in/All-Scholarships',
+        faqUrl: listing.faqUrl || null,
+        sourceUrl: listing.sourceUrl || ''
+      });
+    }
+
+    var departmentDeadlines = officialListings &&
+      officialListings.karnataka &&
+      Array.isArray(officialListings.karnataka.departmentDeadlines)
+      ? officialListings.karnataka.departmentDeadlines
+      : [];
+    for (var d = 0; d < departmentDeadlines.length; d++) {
+      var department = departmentDeadlines[d];
+      if (!department) continue;
+      var departmentTitle = [department.department, department.level].filter(Boolean).join(' · ');
+      var departmentEnd = department.applicationEnd || null;
+      items.push({
+        source: 'official',
+        schemeId: null,
+        scheme: null,
+        title: departmentTitle || 'Karnataka department deadline',
+        subtitle: 'Karnataka SSP · department-wide date, not scheme-specific',
+        applicationStart: department.applicationStart || null,
+        applicationEnd: departmentEnd,
+        status: getDeadlineStatus(department.applicationStart, departmentEnd, ref),
+        deadlineVerified: Boolean(departmentEnd && department.sourceUrl && officialFeedChecked),
+        verificationDate: officialListings.checkedAt || '',
+        url: department.sourceUrl || 'https://ssp.karnataka.gov.in/',
+        faqUrl: null,
+        sourceUrl: department.sourceUrl || 'https://ssp.karnataka.gov.in/'
+      });
+    }
+
+    var statusOrder = { upcoming: 0, active: 1, closed: 2, unverified: 3 };
+    items.sort(function(a, b) {
+      if (statusOrder[a.status] !== statusOrder[b.status]) return statusOrder[a.status] - statusOrder[b.status];
+      var aDate = parseIsoDateLocal(a.applicationEnd || a.applicationStart);
+      var bDate = parseIsoDateLocal(b.applicationEnd || b.applicationStart);
+      if (aDate && bDate && aDate.getTime() !== bDate.getTime()) return aDate - bDate;
+      if (aDate) return -1;
+      if (bDate) return 1;
+      return String(a.title).localeCompare(String(b.title));
+    });
+    return items;
+  }
+
   function countMatchingScholarships(matches) {
     if (!Array.isArray(matches)) return { scholarships: 0, total: 0 };
     var scholarships = 0;
@@ -841,6 +988,8 @@
     parseIsoDateLocal: parseIsoDateLocal,
     daysBetweenDates: daysBetweenDates,
     getDeadlineInfo: getDeadlineInfo,
+    getDeadlineStatus: getDeadlineStatus,
+    getDeadlineManagementItems: getDeadlineManagementItems,
     countMatchingScholarships: countMatchingScholarships,
     getAlternativeScholarships: getAlternativeScholarships,
     getRecommendedScholarships: getRecommendedScholarships,

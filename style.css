@@ -1047,6 +1047,118 @@ summary:focus-visible,
 .related-scholarship p { margin: 6px 0; }
 .related-scholarship .related-reason { color: #176b9b; font-size: .88rem; }
 
+.deadline-management, .recent-announcements {
+  margin: 24px auto;
+  padding: 22px;
+  background: #f8fbfd;
+  border: 1px solid #dce8ef;
+  border-radius: 8px;
+}
+.deadline-management-header, .deadline-calendar-toolbar, .deadline-list-card-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.deadline-management-header h2, .recent-announcements h2 { color: #2c3e50; }
+.deadline-management-header p, .recent-announcements > p { color: #5b6872; }
+.deadline-actions, .deadline-filter-bar, .deadline-card-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.secondary-action-btn, .deadline-filter-btn {
+  padding: 7px 11px;
+  border: 1px solid #b8cad5;
+  border-radius: 5px;
+  background: white;
+  color: #31556a;
+  font: inherit;
+  cursor: pointer;
+}
+.deadline-filter-bar { margin: 16px 0 8px; }
+.deadline-filter-btn.active, .deadline-filter-btn[aria-pressed="true"] { border-color: #2980b9; background: #e8f4fd; color: #176b9b; }
+.deadline-calendar-toolbar { justify-content: center; margin: 18px 0 10px; }
+.deadline-calendar-toolbar h3 { min-width: 180px; text-align: center; color: #2c3e50; }
+.deadline-calendar { overflow-x: auto; }
+.deadline-calendar-table { width: 100%; min-width: 560px; table-layout: fixed; border-collapse: collapse; background: white; }
+.deadline-calendar-table th, .deadline-calendar-table td { border: 1px solid #dbe4e9; padding: 8px; vertical-align: top; }
+.deadline-calendar-table th { background: #e8f4fd; color: #254a61; text-align: center; }
+.deadline-calendar-table td { height: 68px; }
+.deadline-calendar-empty { background: #f5f7f8; }
+.deadline-calendar-has-events { background: #fff8dc; }
+.calendar-day-number { font-weight: 700; }
+.calendar-event-count { float: right; min-width: 20px; border-radius: 10px; background: #176b9b; color: #fff; text-align: center; font-size: .75rem; }
+.deadline-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.deadline-list-card, .announcement-card { padding: 14px; border: 1px solid #dce8ef; border-radius: 6px; background: white; }
+.deadline-list-card h3, .announcement-card h3 { margin: 0; color: #2c3e50; font-size: 1rem; }
+.deadline-list-card p, .announcement-card p { margin: 8px 0; }
+.deadline-list-provider, .announcement-date, .announcement-feed-date { color: #5b6872; font-size: .84rem; }
+.deadline-status-tag { flex: 0 0 auto; padding: 3px 8px; border-radius: 12px; font-size: .76rem; font-weight: 700; }
+.deadline-status-active { background: #dcfce7; color: #166534; }
+.deadline-status-upcoming { background: #dbeafe; color: #1e40af; }
+.deadline-status-closed { background: #e5e7eb; color: #4b5563; }
+.deadline-status-unverified, .deadline-unverified { color: #92400e; }
+.deadline-verified { color: #166534; }
+.deadline-card-actions { margin-top: 10px; }
+.deadline-card-actions a { color: #176b9b; font-size: .86rem; }
+.recent-announcements { margin-top: 20px; }
+.announcement-card { margin-top: 10px; }
+.application-tracker {
+  margin: 24px auto;
+  padding: 22px;
+  background: #f8fbfd;
+  border: 1px solid #dce8ef;
+  border-radius: 8px;
+}
+.application-tracker-header h2 { margin: 0; color: #2c3e50; }
+.application-tracker-header p, .application-tracker-disclaimer { color: #5b6872; }
+.application-tracker-disclaimer { padding: 10px; border-left: 4px solid #d97706; background: #fff8dc; }
+.application-tracker-form { padding: 16px; border: 1px solid #dce8ef; border-radius: 6px; background: #fff; }
+.application-tracker-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.application-tracker-field, .application-tracker-card-field { display: flex; flex-direction: column; gap: 5px; color: #31556a; font-weight: 600; }
+.application-tracker-field input, .application-tracker-field select, .application-tracker-field textarea,
+.application-tracker-card-field input, .application-tracker-card-field select, .application-tracker-card-field textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 9px;
+  border: 1px solid #b8cad5;
+  border-radius: 4px;
+  font: inherit;
+}
+.application-tracker-field small { color: #5b6872; font-weight: 400; }
+.application-tracker-notes-field { grid-column: 1 / -1; }
+.application-tracker-add-btn { margin-top: 12px; padding: 9px 16px; border: 0; border-radius: 4px; background: #176b9b; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+.application-tracker-add-btn:hover { background: #125477; }
+.application-tracker-status { min-height: 1.2em; color: #166534; }
+.application-tracker-status.is-error { color: #b91c1c; }
+.application-tracker-list { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+.application-tracker-card { display: flex; flex-direction: column; gap: 10px; padding: 14px; border: 1px solid #dce8ef; border-radius: 6px; background: #fff; }
+.application-tracker-card-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.application-tracker-card-header h3 { margin: 0; color: #2c3e50; font-size: 1rem; }
+.application-tracker-remove-btn { flex: 0 0 auto; border: 0; background: transparent; color: #9b2c2c; text-decoration: underline; cursor: pointer; }
+.application-tracker-card-field { font-size: .88rem; }
+.application-tracker-card > a { color: #176b9b; }
+.application-tracker-portal-missing, .application-tracker-empty { color: #5b6872; font-size: .9rem; }
+.document-checklist { list-style: none; padding: 0; }
+.document-checklist-item { display: flex; align-items: center; gap: 10px; padding: 6px 0; }
+.document-checklist-item input { width: 18px; height: 18px; }
+.document-readiness-tag { margin-left: auto; color: #5b6872; font-size: .82rem; }
+.document-checklist-item input:checked + span + .document-readiness-tag { color: #166534; font-weight: 700; }
+.document-readiness-status { font-weight: 700; color: #31556a; }
+.certificate-expiry-field { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin: 0 0 10px 28px; color: #5b6872; font-size: .88rem; }
+.certificate-expiry-field input { max-width: 180px; }
+.document-missing-list { padding-left: 22px; }
+.document-missing-list li { margin: 10px 0; }
+.document-missing-list p { margin: 4px 0; }
+.document-missing-list a { display: inline-block; margin: 4px 12px 0 0; color: #176b9b; }
+.document-expiry-warnings p { margin: 6px 0; }
+.certificate-expiry-warning { padding: 8px 10px; border-left: 4px solid #b45309; background: #fff7ed; color: #7c2d12; }
+.certificate-expiry-clear, .all-documents-ready { color: #166534; }
+.document-glossary { padding: 10px 0; }
+.document-glossary p { margin: 6px 0; }
+.document-service-links a { color: #176b9b; }
+.document-preparation-steps li { padding: 4px 0; }
+.scheme-faq details { margin: 8px 0; padding: 10px; background: #f8fbfd; border: 1px solid #dce8ef; border-radius: 5px; }
+.scheme-faq summary { cursor: pointer; font-weight: 700; }
+.official-decision-note { padding: 10px; border-left: 4px solid #d97706; background: #fff8dc; }
+
 .tag-official {
   background: #edf2f7;
   color: #4a5568;
@@ -1132,6 +1244,19 @@ summary:focus-visible,
     padding: 14px;
   }
 
+  .deadline-management, .recent-announcements {
+    padding: 14px;
+  }
+
+  .deadline-management-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .deadline-list-card-header {
+    align-items: flex-start;
+  }
+
   .form-row {
     flex-direction: column;
     gap: 12px;
@@ -1149,5 +1274,31 @@ summary:focus-visible,
   .modal-box {
     max-height: 90vh;
     padding: 24px 18px;
+  }
+}
+
+@media print {
+  header, footer, #profile-form-section, #results-section, #comparison-section, #recent-announcements,
+  #student-dashboard > .dashboard-header,
+  #student-dashboard > .dashboard-stats, .dashboard-search-box, .dashboard-grid,
+  .deadline-actions, .deadline-calendar-toolbar button, .deadline-filter-bar,
+  #deadline-export-status, #modal-bg {
+    display: none !important;
+  }
+
+  body, .deadline-management, .recent-announcements {
+    background: white !important;
+    color: black !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .deadline-list {
+    display: block;
+  }
+
+  .deadline-list-card {
+    break-inside: avoid;
+    margin-bottom: 10px;
   }
 }
