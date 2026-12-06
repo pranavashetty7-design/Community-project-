@@ -1,9 +1,10 @@
-var CACHE_NAME = 'scholarship-site-v4';
+var CACHE_NAME = 'scholarship-site-v5';
 var APP_SHELL = [
   './',
   './index.html',
   './style.css',
   './matcher.js',
+  './dashboard-helpers.js',
   './app.js',
   './locales/kn.json',
   './data/schemes.json',

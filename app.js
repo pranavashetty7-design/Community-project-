@@ -28,6 +28,76 @@ var cacheUpdateFailed = false;
 var cacheUnavailable = false;
 var lastFocusedElement = null;
 var staleAfterDays = 14;
+var studentProfile = null;
+var bookmarkedIds = [];
+var recentlyViewed = [];
+var recentSearches = [];
+var activeSearchQuery = '';
+var activeDiscoveryCategory = 'all';
+
+function findSchemeById(id) {
+  for (var i = 0; i < schemes.length; i++) {
+    if (schemes[i].id === id) return schemes[i];
+  }
+  return null;
+}
+
+function isBookmarked(id) {
+  return bookmarkedIds.indexOf(id) !== -1;
+}
+
+function toggleBookmark(id) {
+  bookmarkedIds = DashboardHelpers.toggleBookmarkList(bookmarkedIds, id);
+  renderDashboard();
+  if (resultsSection.style.display !== 'none') {
+    showResults(getVisibleFilteredSchemes());
+  }
+  if (openSchemeId === id) {
+    openModal(id, true);
+  }
+}
+
+function recordRecentlyViewed(id) {
+  recentlyViewed = DashboardHelpers.recordViewedList(recentlyViewed, id, new Date().toISOString(), 6);
+  renderDashboard();
+}
+
+function recordSearchHistory(entry) {
+  recentSearches = DashboardHelpers.recordSearchList(recentSearches, entry, 6);
+  renderDashboard();
+}
+
+function getVisibleFilteredSchemes() {
+  var activeFilter = document.querySelector('.filter-btn.active');
+  var filter = activeFilter ? activeFilter.getAttribute('data-filter') : 'All';
+  if (filter === 'All') return matchedSchemes;
+  var filtered = [];
+  for (var i = 0; i < matchedSchemes.length; i++) {
+    if (matchedSchemes[i].scheme.category === filter) filtered.push(matchedSchemes[i]);
+  }
+  return filtered;
+}
+
+function fillFormFromProfile(profile) {
+  if (!profile) return;
+  if (typeof profile.age === 'number' && !isNaN(profile.age)) document.getElementById('age').value = String(profile.age);
+  if (profile.gender) document.getElementById('gender').value = profile.gender;
+  if (profile.category) document.getElementById('category').value = profile.category;
+  if (profile.education) document.getElementById('education').value = profile.education;
+  if (typeof profile.income === 'number' && !isNaN(profile.income)) document.getElementById('income').value = String(profile.income);
+  if (profile.state) document.getElementById('state').value = profile.state;
+  document.getElementById('disability').value = profile.disability ? 'Yes' : 'No';
+}
+
+function formatProfileSummary(profile) {
+  if (!profile) return '';
+  return [
+    displayLabel('educationLevels', profile.education),
+    uiText('category.' + profile.category, profile.category),
+    displayLabel('genders', profile.gender),
+    profile.state
+  ].filter(Boolean).join(' · ');
+}
 
 function isStale(checkedAt) {
   if (!checkedAt) return true;
@@ -72,6 +142,27 @@ function uiText(key, fallback) {
   return fallback;
 }
 
+function populateDiscoveryProviders() {
+  var select = document.getElementById('discovery-provider');
+  if (!select) return;
+  var selectedProvider = select.value || 'all';
+  var providers = DashboardHelpers.getSchemeProviders(schemes, officialListings);
+  select.textContent = '';
+
+  var allOption = document.createElement('option');
+  allOption.value = 'all';
+  allOption.textContent = uiText('discovery.provider.all', 'All providers and departments');
+  select.appendChild(allOption);
+
+  for (var i = 0; i < providers.length; i++) {
+    var option = document.createElement('option');
+    option.value = providers[i];
+    option.textContent = providers[i];
+    select.appendChild(option);
+  }
+  select.value = providers.indexOf(selectedProvider) !== -1 ? selectedProvider : 'all';
+}
+
 function addTextElement(parent, tagName, className, text) {
   var element = document.createElement(tagName);
   if (className) element.className = className;
@@ -104,7 +195,9 @@ function loadOfficialListings() {
   if (officialListingsPromise) return officialListingsPromise;
 
   var container = document.getElementById('official-listings');
-  container.textContent = uiText('listings.loading', 'Loading current official listings...');
+  if (selectedState) {
+    container.textContent = uiText('listings.loading', 'Loading current official listings...');
+  }
   officialListingsLoading = true;
   officialListingsError = false;
   officialListingsPromise = fetch('data/official-listings.json')
@@ -125,9 +218,11 @@ function loadOfficialListings() {
       officialListingsLoading = false;
       officialListingsError = false;
       officialListingsPromise = null;
+      populateDiscoveryProviders();
       container.removeAttribute('role');
       updateNetworkStatus();
       renderOfficialListings();
+      renderDashboard();
       return data;
     })
     .catch(function(error) {
@@ -136,12 +231,14 @@ function loadOfficialListings() {
       officialListingsPromise = null;
       console.error('Could not load official scholarship listings:', error);
       updateNetworkStatus();
-      container.textContent = uiText(
-        'listings.loadError',
-        'The latest official listings could not be loaded. Your profile matches above are still available.'
-      );
-      container.className = 'official-listings-error';
-      container.setAttribute('role', 'alert');
+      if (selectedState) {
+        container.textContent = uiText(
+          'listings.loadError',
+          'The latest official listings could not be loaded. Your profile matches above are still available.'
+        );
+        container.className = 'official-listings-error';
+        container.setAttribute('role', 'alert');
+      }
       return null;
     });
   return officialListingsPromise;
@@ -307,6 +404,11 @@ function applyLanguage(language) {
     input.setAttribute('placeholder', uiText(placeholderKey, englishPlaceholder));
   }
 
+  var discoveryProvider = document.getElementById('discovery-provider');
+  if (discoveryProvider) {
+    populateDiscoveryProviders();
+  }
+
   var ariaElements = document.querySelectorAll('[data-i18n-aria-label]');
   for (var k = 0; k < ariaElements.length; k++) {
     var ariaElement = ariaElements[k];
@@ -319,6 +421,8 @@ function applyLanguage(language) {
     ariaElement.setAttribute('aria-label', uiText(ariaKey, englishAriaLabel));
   }
 
+  populateDiscoveryProviders();
+
   for (var buttonIndex = 0; buttonIndex < languageButtons.length; buttonIndex++) {
     var active = languageButtons[buttonIndex].getAttribute('data-language') === language;
     languageButtons[buttonIndex].classList.toggle('active', active);
@@ -329,21 +433,13 @@ function applyLanguage(language) {
   setDataStatus(currentDataStatus);
   updateNetworkStatus();
   renderOfficialListings();
+  renderDashboard();
 
   if (resultsSection.style.display !== 'none') {
-    var activeFilter = document.querySelector('.filter-btn.active');
-    var filter = activeFilter ? activeFilter.getAttribute('data-filter') : 'All';
-    var visibleSchemes = matchedSchemes;
-    if (filter !== 'All') {
-      visibleSchemes = [];
-      for (var resultIndex = 0; resultIndex < matchedSchemes.length; resultIndex++) {
-        if (matchedSchemes[resultIndex].scheme.category === filter) visibleSchemes.push(matchedSchemes[resultIndex]);
-      }
-    }
-    showResults(visibleSchemes);
+    showResults(getVisibleFilteredSchemes());
   }
 
-  if (openSchemeId !== null) openModal(openSchemeId);
+  if (openSchemeId !== null) openModal(openSchemeId, true);
 }
 
 function selectLanguage(language) {
@@ -405,7 +501,10 @@ fetch('data/schemes.json')
     schemes = data;
     schemesLoaded = true;
     submitButton.disabled = false;
+    populateDiscoveryProviders();
     setDataStatus(cachedResponseSeen ? 'cached' : '');
+    renderDashboard();
+    loadOfficialListings();
   })
   .catch(function(error) {
     console.error('Could not load scholarship data:', error);
@@ -431,13 +530,23 @@ form.addEventListener('submit', function(e) {
     disability: document.getElementById('disability').value === 'Yes'
   };
 
+  studentProfile = profile;
   selectedState = profile.state;
   matchedSchemes = checkEligibility(profile, schemes);
   showResults(matchedSchemes);
 
+  recordSearchHistory({
+    type: 'profile',
+    label: formatProfileSummary(profile),
+    profile: profile,
+    matchCount: matchedSchemes.length,
+    timestamp: new Date().toISOString()
+  });
+
   resultsSection.style.display = 'block';
   loadOfficialListings().then(function() {
     renderOfficialListings();
+    renderDashboard();
   });
   resultsSection.scrollIntoView({ behavior: 'smooth' });
 
@@ -451,8 +560,12 @@ form.addEventListener('submit', function(e) {
 
 form.addEventListener('reset', function() {
   window.setTimeout(function() {
+    studentProfile = null;
     matchedSchemes = [];
     selectedState = '';
+    recentSearches = recentSearches.filter(function(entry) {
+      return entry && entry.type !== 'profile';
+    });
     resultsSection.style.display = 'none';
     resultsList.textContent = '';
     resultsSummary.textContent = '';
@@ -461,8 +574,512 @@ form.addEventListener('reset', function() {
     for (var index = 0; index < filterBtns.length; index++) {
       filterBtns[index].classList.toggle('active', filterBtns[index].getAttribute('data-filter') === 'All');
     }
+    renderDashboard();
   }, 0);
 });
+
+function formatDeadlineDaysLeft(daysLeft) {
+  if (daysLeft === 0) return uiText('dashboard.deadlines.today', 'Closes today');
+  if (daysLeft === 1) return uiText('dashboard.deadlines.oneDayLeft', '1 day left');
+  return uiText('dashboard.deadlines.daysLeft', '{days} days left').replace('{days}', daysLeft);
+}
+
+function deadlineUrgencyClass(urgency) {
+  if (urgency === 'critical') return 'tag-deadline-critical';
+  if (urgency === 'soon') return 'tag-deadline-soon';
+  return 'tag-deadline-normal';
+}
+
+function createDeadlinePill(deadlineInfo) {
+  if (!deadlineInfo || !deadlineInfo.isUpcoming) return null;
+  var pill = document.createElement('span');
+  pill.className = 'card-deadline-pill ' + deadlineUrgencyClass(deadlineInfo.urgency);
+  var dateText = formatListingDate(deadlineInfo.dateStr);
+  pill.textContent = '⏰ ' +
+    uiText('dashboard.deadlines.badge', 'Deadline: {date}').replace('{date}', dateText) +
+    ' (' + formatDeadlineDaysLeft(deadlineInfo.daysLeft) + ')';
+  return pill;
+}
+
+function createBookmarkButton(schemeId) {
+  var saved = isBookmarked(schemeId);
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'bookmark-btn' + (saved ? ' bookmarked' : '');
+  btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
+  btn.textContent = saved
+    ? uiText('card.bookmarked', '★ Bookmarked')
+    : uiText('card.bookmark', '☆ Bookmark');
+  btn.addEventListener('click', function() {
+    toggleBookmark(schemeId);
+  });
+  return btn;
+}
+
+function createMiniSchemeCard(scheme, options) {
+  var opts = options || {};
+  var deadlineInfo = opts.deadlineInfo || DashboardHelpers.getDeadlineInfo(scheme.applicationDeadline, new Date());
+  var card = document.createElement('div');
+  card.className = 'mini-scheme-card';
+  if (deadlineInfo && deadlineInfo.isUpcoming) {
+    if (deadlineInfo.urgency === 'critical') card.classList.add('deadline-critical');
+    else if (deadlineInfo.urgency === 'soon') card.classList.add('deadline-urgent');
+  }
+
+  var top = document.createElement('div');
+  top.className = 'mini-scheme-top';
+  addTextElement(top, 'div', 'mini-scheme-title', schemeText(scheme, 'name'));
+  if (opts.tagText) {
+    addTextElement(top, 'span', 'tag-pill ' + (opts.tagClass || 'tag-reason'), opts.tagText);
+  } else {
+    addTextElement(top, 'span', 'badge', displayLabel('categories', scheme.category));
+  }
+  card.appendChild(top);
+
+  addTextElement(
+    card,
+    'div',
+    'mini-scheme-meta',
+    schemeText(scheme, 'ministry') + ' · ' + displayLabel('programTypes', scheme.programType)
+  );
+
+  var deadlinePill = createDeadlinePill(deadlineInfo);
+  if (deadlinePill) card.appendChild(deadlinePill);
+
+  addTextElement(card, 'div', 'mini-scheme-benefit', '💰 ' + schemeText(scheme, 'benefit'));
+
+  var actions = document.createElement('div');
+  actions.className = 'mini-scheme-actions';
+  var detailsBtn = addTextElement(actions, 'button', 'mini-link-btn', uiText('card.details', 'View Details'));
+  detailsBtn.type = 'button';
+  detailsBtn.addEventListener('click', function() {
+    openModal(scheme.id);
+  });
+  actions.appendChild(createBookmarkButton(scheme.id));
+  card.appendChild(actions);
+
+  return card;
+}
+
+function renderDashboard() {
+  if (!schemesLoaded) return;
+
+  var activeProfileEl = document.getElementById('dashboard-active-profile');
+  var ctaBtn = document.getElementById('dashboard-profile-cta');
+  if (studentProfile) {
+    activeProfileEl.style.display = 'inline-block';
+    activeProfileEl.textContent = uiText('dashboard.profileSummary', 'Active profile: {profile}')
+      .replace('{profile}', formatProfileSummary(studentProfile));
+  } else {
+    activeProfileEl.style.display = 'none';
+    activeProfileEl.textContent = '';
+  }
+  ctaBtn.textContent = studentProfile
+    ? uiText('dashboard.editProfile', 'Update Profile')
+    : uiText('dashboard.completeProfile', 'Check Eligibility');
+
+  var profileMatches = studentProfile ? checkEligibility(studentProfile, schemes) : [];
+  var matchCounts = DashboardHelpers.countMatchingScholarships(profileMatches);
+  var matchingCountEl = document.getElementById('stat-matching-count');
+  var matchingSubEl = document.getElementById('stat-matching-sub');
+
+  if (studentProfile) {
+    matchingCountEl.textContent = String(matchCounts.scholarships);
+    matchingSubEl.textContent = uiText('dashboard.stats.matchingSub', 'Out of {total} matching schemes')
+      .replace('{total}', matchCounts.total);
+  } else {
+    matchingCountEl.textContent = '—';
+    matchingSubEl.textContent = uiText('dashboard.stats.matchingEmpty', 'Complete your profile below to see matches');
+  }
+
+  var upcomingDeadlines = DashboardHelpers.getUpcomingDeadlines(
+    schemes,
+    officialListings,
+    studentProfile,
+    new Date(),
+    { windowDays: 60 }
+  );
+  document.getElementById('stat-deadlines-count').textContent = String(upcomingDeadlines.length);
+
+  var validBookmarks = [];
+  for (var b = 0; b < bookmarkedIds.length; b++) {
+    var bookmarkedScheme = findSchemeById(bookmarkedIds[b]);
+    if (bookmarkedScheme) validBookmarks.push(bookmarkedScheme);
+  }
+  document.getElementById('stat-bookmarks-count').textContent = String(validBookmarks.length);
+
+  var validViewed = [];
+  for (var v = 0; v < recentlyViewed.length; v++) {
+    var viewedScheme = findSchemeById(recentlyViewed[v].id);
+    if (viewedScheme) validViewed.push(viewedScheme);
+  }
+  document.getElementById('stat-viewed-count').textContent = String(validViewed.length);
+
+  renderRecommendedPanel();
+  renderUpcomingDeadlinesPanel(upcomingDeadlines);
+  renderBookmarksPanel(validBookmarks);
+  renderRecentlyViewedPanel(validViewed);
+  renderRecentlySearchedPanel();
+
+  if (activeSearchQuery) {
+    renderSearchResults(activeSearchQuery);
+  } else if (hasActiveDiscoveryFilters()) {
+    renderSearchResults('');
+  }
+}
+
+function renderRecommendedPanel() {
+  var container = document.getElementById('recommended-list');
+  container.textContent = '';
+
+  var recommended = DashboardHelpers.getRecommendedScholarships(schemes, studentProfile, new Date(), 4);
+  if (!recommended.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('dashboard.recommended.empty', 'Submit your student profile below to see tailored scholarship recommendations.')
+    );
+    return;
+  }
+
+  for (var i = 0; i < recommended.length; i++) {
+    var item = recommended[i];
+    var reasonText = '';
+    if (item.reasonKey === 'category') {
+      reasonText = uiText('dashboard.recommended.reason.category', 'Matches {category} category')
+        .replace('{category}', uiText('category.' + item.reasonCategory, item.reasonCategory));
+    } else if (item.reasonKey === 'deadline') {
+      reasonText = uiText('dashboard.recommended.reason.deadline', 'Applications open');
+    } else if (item.reasonKey === 'popular') {
+      reasonText = uiText('dashboard.recommended.reason.popular', 'Verified national scheme');
+    } else {
+      reasonText = uiText('dashboard.recommended.reason.profile', 'Matches your profile');
+    }
+
+    container.appendChild(createMiniSchemeCard(item.scheme, {
+      tagText: reasonText,
+      tagClass: 'tag-reason',
+      deadlineInfo: item.deadlineInfo
+    }));
+  }
+}
+
+function renderUpcomingDeadlinesPanel(upcomingDeadlines) {
+  var container = document.getElementById('upcoming-deadlines-list');
+  container.textContent = '';
+
+  if (!upcomingDeadlines.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('dashboard.deadlines.empty', 'No upcoming deadlines found in the next 60 days.')
+    );
+    return;
+  }
+
+  var displayItems = upcomingDeadlines.slice(0, 6);
+  for (var i = 0; i < displayItems.length; i++) {
+    var item = displayItems[i];
+    if (item.source === 'curated' && item.scheme) {
+      var tagText = formatDeadlineDaysLeft(item.deadline.daysLeft);
+      container.appendChild(createMiniSchemeCard(item.scheme, {
+        tagText: tagText,
+        tagClass: deadlineUrgencyClass(item.deadline.urgency),
+        deadlineInfo: item.deadline
+      }));
+      continue;
+    }
+
+    var card = document.createElement('div');
+    card.className = 'mini-scheme-card';
+    if (item.deadline.urgency === 'critical') card.classList.add('deadline-critical');
+    else if (item.deadline.urgency === 'soon') card.classList.add('deadline-urgent');
+
+    var top = document.createElement('div');
+    top.className = 'mini-scheme-top';
+    addTextElement(top, 'div', 'mini-scheme-title', item.title);
+    addTextElement(
+      top,
+      'span',
+      'tag-pill ' + deadlineUrgencyClass(item.deadline.urgency),
+      formatDeadlineDaysLeft(item.deadline.daysLeft)
+    );
+    card.appendChild(top);
+
+    addTextElement(card, 'div', 'mini-scheme-meta', item.subtitle);
+    var pill = createDeadlinePill(item.deadline);
+    if (pill) card.appendChild(pill);
+
+    var actions = document.createElement('div');
+    actions.className = 'mini-scheme-actions';
+    addTextElement(actions, 'span', 'tag-pill tag-official', uiText('dashboard.deadlines.officialTag', 'Official Portal'));
+    if (item.url) {
+      addOfficialLink(actions, item.url, uiText('listings.guidelines', 'Scheme guidelines'));
+    }
+    card.appendChild(actions);
+    container.appendChild(card);
+  }
+}
+
+function renderBookmarksPanel(validBookmarks) {
+  var container = document.getElementById('bookmarked-list');
+  container.textContent = '';
+
+  if (!validBookmarks.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('dashboard.bookmarks.empty', 'No scholarships bookmarked yet. Click ☆ Bookmark on any scheme to save it here.')
+    );
+    return;
+  }
+
+  for (var i = 0; i < validBookmarks.length; i++) {
+    container.appendChild(createMiniSchemeCard(validBookmarks[i]));
+  }
+}
+
+function renderRecentlyViewedPanel(validViewed) {
+  var container = document.getElementById('recently-viewed-list');
+  var clearBtn = document.getElementById('clear-viewed-btn');
+  container.textContent = '';
+
+  clearBtn.style.display = validViewed.length ? 'inline-block' : 'none';
+  if (!validViewed.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('dashboard.viewed.empty', 'No schemes viewed yet. Open View Details on any scholarship to track it here.')
+    );
+    return;
+  }
+
+  for (var i = 0; i < validViewed.length; i++) {
+    container.appendChild(createMiniSchemeCard(validViewed[i]));
+  }
+}
+
+function renderRecentlySearchedPanel() {
+  var container = document.getElementById('recently-searched-list');
+  var clearBtn = document.getElementById('clear-searched-btn');
+  container.textContent = '';
+
+  clearBtn.style.display = recentSearches.length ? 'inline-block' : 'none';
+  if (!recentSearches.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('dashboard.searched.empty', 'Your recent keyword and profile searches will appear here.')
+    );
+    return;
+  }
+
+  var list = document.createElement('div');
+  list.className = 'search-history-list';
+
+  for (var i = 0; i < recentSearches.length; i++) {
+    (function(entry) {
+      var item = document.createElement('div');
+      item.className = 'search-history-item';
+
+      var main = document.createElement('div');
+      main.className = 'search-history-main';
+      var titleText = entry.type === 'keyword' ? entry.query : entry.label;
+      addTextElement(main, 'div', 'search-history-query', titleText);
+
+      var tagLabel = entry.type === 'keyword'
+        ? uiText('dashboard.searched.keywordTag', 'Search')
+        : uiText('dashboard.searched.profileTag', 'Profile Check');
+      var matchesLabel = uiText('dashboard.searched.matches', '{count} matches')
+        .replace('{count}', String(entry.matchCount || 0));
+      var metaParts = [tagLabel, matchesLabel];
+      if (entry.matchedNames && entry.matchedNames.length) {
+        metaParts.push(entry.matchedNames.slice(0, 2).join(', '));
+      }
+      addTextElement(main, 'div', 'search-history-meta', metaParts.join(' · '));
+      item.appendChild(main);
+
+      var rerunBtn = addTextElement(item, 'button', 'mini-link-btn', uiText('dashboard.searched.rerun', 'Run again'));
+      rerunBtn.type = 'button';
+      rerunBtn.addEventListener('click', function() {
+        if (entry.type === 'keyword') {
+          var input = document.getElementById('scheme-search-input');
+          input.value = entry.query;
+          runKeywordSearch(entry.query, true);
+        } else if (entry.type === 'profile' && entry.profile) {
+          studentProfile = entry.profile;
+          fillFormFromProfile(entry.profile);
+          selectedState = entry.profile.state;
+          matchedSchemes = checkEligibility(entry.profile, schemes);
+          showResults(matchedSchemes);
+          resultsSection.style.display = 'block';
+          renderOfficialListings();
+          renderDashboard();
+          resultsSection.scrollIntoView({ behavior: 'smooth' });
+        }
+      });
+      item.appendChild(rerunBtn);
+      list.appendChild(item);
+    })(recentSearches[i]);
+  }
+
+  container.appendChild(list);
+}
+
+function renderSearchResults(query) {
+  var container = document.getElementById('search-results-container');
+  var clearBtn = document.getElementById('scheme-search-clear');
+  container.textContent = '';
+
+  var filters = {
+    query: String(query == null ? '' : query).trim(),
+    category: activeDiscoveryCategory,
+    provider: document.getElementById('discovery-provider').value || 'all',
+    fundingType: document.getElementById('discovery-funding').value || 'all',
+    benefitFilter: document.getElementById('discovery-benefit').value || 'all'
+  };
+  if (!hasActiveDiscoveryFilters(filters)) {
+    container.style.display = 'none';
+    clearBtn.style.display = 'none';
+    return { schemes: [], official: [] };
+  }
+
+  var results = DashboardHelpers.discoverSchemes(schemes, filters, schemeText);
+  var officialResults = DashboardHelpers.discoverOfficialListings(officialListings, filters);
+  container.style.display = 'block';
+  clearBtn.style.display = 'inline-block';
+
+  addTextElement(
+    container,
+    'div',
+    'search-results-heading',
+    uiText(
+      'discovery.resultSummary',
+      'Found {total} matches: {schemes} scholarships and {official} official listings'
+    )
+      .replace('{total}', String(results.length + officialResults.length))
+      .replace('{schemes}', String(results.length))
+      .replace('{official}', String(officialResults.length))
+  );
+
+  if (!results.length && !officialResults.length) {
+    addTextElement(
+      container,
+      'p',
+      'panel-empty',
+      uiText('discovery.noMatches', 'No schemes match the selected filters.')
+    );
+    return { schemes: results, official: officialResults };
+  }
+
+  if (results.length) {
+    var list = document.createElement('div');
+    list.className = 'panel-list';
+    for (var i = 0; i < results.length; i++) {
+      list.appendChild(createMiniSchemeCard(results[i]));
+    }
+    container.appendChild(list);
+  }
+
+  if (officialResults.length) {
+    var officialSection = document.createElement('section');
+    officialSection.className = 'discovery-official-results';
+    addTextElement(
+      officialSection,
+      'h4',
+      '',
+      uiText('discovery.officialMatches', 'Official portal listings ({count})')
+        .replace('{count}', String(officialResults.length))
+    );
+    var visibleOfficialResults = officialResults.slice(0, 8);
+    if (officialResults.length > visibleOfficialResults.length) {
+      addTextElement(
+        officialSection,
+        'p',
+        'official-listings-note',
+        uiText(
+          'discovery.officialMore',
+          'Showing {shown} of {total} matching official listings. Search or filter by department to narrow the results.'
+        )
+          .replace('{shown}', String(visibleOfficialResults.length))
+          .replace('{total}', String(officialResults.length))
+      );
+    }
+    var officialList = document.createElement('div');
+    officialList.className = 'listing-cards';
+    for (var j = 0; j < visibleOfficialResults.length; j++) {
+      var item = visibleOfficialResults[j];
+      var card = document.createElement('article');
+      card.className = 'listing-card';
+      addTextElement(card, 'h4', '', item.name);
+      addTextElement(card, 'p', 'listing-meta', item.provider);
+      if (item.level) addTextElement(card, 'p', 'listing-meta', item.level);
+      var links = document.createElement('p');
+      links.className = 'listing-links';
+      addOfficialLink(links, item.url, uiText('listings.guidelines', 'Scheme guidelines'));
+      if (links.childNodes.length) card.appendChild(links);
+      officialList.appendChild(card);
+    }
+    officialSection.appendChild(officialList);
+    container.appendChild(officialSection);
+  }
+
+  return { schemes: results, official: officialResults };
+}
+
+function getDiscoveryFilters() {
+  return {
+    query: activeSearchQuery,
+    category: activeDiscoveryCategory,
+    provider: document.getElementById('discovery-provider').value || 'all',
+    fundingType: document.getElementById('discovery-funding').value || 'all',
+    benefitFilter: document.getElementById('discovery-benefit').value || 'all'
+  };
+}
+
+function hasActiveDiscoveryFilters(filters) {
+  var current = filters || getDiscoveryFilters();
+  return Boolean(
+    String(current.query || '').trim() ||
+    current.category !== 'all' ||
+    current.provider !== 'all' ||
+    current.fundingType !== 'all' ||
+    current.benefitFilter !== 'all'
+  );
+}
+
+function refreshDiscoveryResults() {
+  activeSearchQuery = String(document.getElementById('scheme-search-input').value || '').trim();
+  renderSearchResults(activeSearchQuery);
+}
+
+function runKeywordSearch(rawQuery, skipHistory) {
+  var query = String(rawQuery == null ? '' : rawQuery).trim();
+  activeSearchQuery = query;
+  if (!query) {
+    renderSearchResults('');
+    return;
+  }
+  var results = renderSearchResults(query);
+  if (!skipHistory) {
+    var names = results.schemes.slice(0, 3).map(function(s) { return schemeText(s, 'name'); });
+    for (var i = 0; i < results.official.length && names.length < 3; i++) {
+      names.push(results.official[i].name);
+    }
+    recordSearchHistory({
+      type: 'keyword',
+      query: query,
+      matchCount: results.schemes.length + results.official.length,
+      matchedNames: names,
+      timestamp: new Date().toISOString()
+    });
+  }
+}
 
 // Show results
 function showResults(list) {
@@ -487,42 +1104,59 @@ function showResults(list) {
     var translationNotice = translatedFallbackNotice(s);
     var reviewNote = s.verificationStatus === 'needs-review' || !s.verifiedOn ||
       !s.verificationSource || !s.applicationSteps.length
-      ? '<p class="match-caution">' + uiText('match.review', 'Some scheme details still need source review.') + '</p>'
+      ? '<p class="match-caution">' + DashboardHelpers.escapeHtml(uiText('match.review', 'Some scheme details still need source review.')) + '</p>'
       : '';
     var staleNote = s.verifiedOn && isStale(s.verifiedOn)
-      ? '<p class="match-caution">' + uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.') + '</p>'
+      ? '<p class="match-caution">' + DashboardHelpers.escapeHtml(uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.')) + '</p>'
       : '';
+    var deadlineInfo = DashboardHelpers.getDeadlineInfo(s.applicationDeadline, new Date());
     var card = document.createElement('div');
     card.className = 'scheme-card';
     card.innerHTML =
       '<div class="card-top">' +
-        '<h3>' + schemeText(s, 'name') + '</h3>' +
-        '<span class="badge">' + displayLabel('categories', s.category) + '</span>' +
+        '<h3>' + DashboardHelpers.escapeHtml(schemeText(s, 'name')) + '</h3>' +
+        '<span class="badge">' + DashboardHelpers.escapeHtml(displayLabel('categories', s.category)) + '</span>' +
       '</div>' +
       officialSchemeName(s) +
-      '<p class="card-ministry">' + schemeText(s, 'ministry') + '</p>' +
+      '<p class="card-ministry">' + DashboardHelpers.escapeHtml(schemeText(s, 'ministry')) + '</p>' +
       '<p class="card-scope">' +
-        uiText('scheme.audience', 'Intended for:') + ' ' + audience + ' · ' +
-        uiText('scheme.programType', 'Program type:') + ' ' + displayLabel('programTypes', s.programType) + ' · ' +
-        uiText('scheme.coverage', 'Coverage:') + ' ' + displayLabel('coverageTypes', s.coverage.type) +
+        DashboardHelpers.escapeHtml(uiText('scheme.audience', 'Intended for:')) + ' ' + DashboardHelpers.escapeHtml(audience) + ' · ' +
+        DashboardHelpers.escapeHtml(uiText('scheme.programType', 'Program type:')) + ' ' + DashboardHelpers.escapeHtml(displayLabel('programTypes', s.programType)) + ' · ' +
+        DashboardHelpers.escapeHtml(uiText('scheme.coverage', 'Coverage:')) + ' ' + DashboardHelpers.escapeHtml(displayLabel('coverageTypes', s.coverage.type)) +
       '</p>' +
-      '<p class="card-desc">' + schemeText(s, 'description') + '</p>' +
+      '<p class="card-desc">' + DashboardHelpers.escapeHtml(schemeText(s, 'description')) + '</p>' +
       translationNotice +
       (s.verifiedOn
-        ? '<p class="card-ministry">' + uiText('scheme.checkedOn', 'Source checked:') + ' ' + s.verifiedOn + '</p>'
+        ? '<p class="card-ministry">' + DashboardHelpers.escapeHtml(uiText('scheme.checkedOn', 'Source checked:')) + ' ' + DashboardHelpers.escapeHtml(s.verifiedOn) + '</p>'
         : '') +
-      '<div class="card-benefit">💰 ' + schemeText(s, 'benefit') + '</div><br>' +
-      '<p class="match-note"><strong>' + uiText('match.possible', 'Possible match—not an eligibility confirmation.') + '</strong> ' +
-        uiText('match.basedOn', 'Based on checked fields:') + ' ' + matchedCriteria + '.</p>' +
+      '<div class="card-benefit">💰 ' + DashboardHelpers.escapeHtml(schemeText(s, 'benefit')) + '</div><br>' +
+      '<p class="match-note"><strong>' + DashboardHelpers.escapeHtml(uiText('match.possible', 'Possible match—not an eligibility confirmation.')) + '</strong> ' +
+        DashboardHelpers.escapeHtml(uiText('match.basedOn', 'Based on checked fields:')) + ' ' + DashboardHelpers.escapeHtml(matchedCriteria) + '.</p>' +
       (additionalRequirements
-        ? '<p class="match-caution"><strong>' + uiText('match.additional', 'Other conditions not checked automatically:') +
-          '</strong> ' + additionalRequirements + '</p>'
+        ? '<p class="match-caution"><strong>' + DashboardHelpers.escapeHtml(uiText('match.additional', 'Other conditions not checked automatically:')) +
+          '</strong> ' + DashboardHelpers.escapeHtml(additionalRequirements) + '</p>'
         : '') +
       reviewNote +
-      staleNote +
-      '<button class="details-btn" onclick="openModal(' + s.id + ')">' +
-        uiText('card.details', 'View Details') +
-      '</button>';
+      staleNote;
+
+    var deadlinePill = createDeadlinePill(deadlineInfo);
+    if (deadlinePill) {
+      var benefitEl = card.querySelector('.card-benefit');
+      card.insertBefore(deadlinePill, benefitEl);
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'card-actions';
+    var detailsBtn = addTextElement(actions, 'button', 'details-btn', uiText('card.details', 'View Details'));
+    detailsBtn.type = 'button';
+    (function(schemeId) {
+      detailsBtn.addEventListener('click', function() {
+        openModal(schemeId);
+      });
+    })(s.id);
+    actions.appendChild(createBookmarkButton(s.id));
+    card.appendChild(actions);
+
     resultsList.appendChild(card);
   }
 }
@@ -784,7 +1418,7 @@ var modalBg = document.getElementById('modal-bg');
 var modalBody = document.getElementById('modal-body');
 var modalCloseBtn = document.getElementById('modal-close');
 
-function openModal(id) {
+function openModal(id, skipHistory) {
   var scheme = null;
   for (var i = 0; i < schemes.length; i++) {
     if (schemes[i].id === id) { scheme = schemes[i]; break; }
@@ -793,20 +1427,23 @@ function openModal(id) {
 
   if (modalBg.style.display === 'none') lastFocusedElement = document.activeElement;
   openSchemeId = id;
+  if (!skipHistory) {
+    recordRecentlyViewed(id);
+  }
   var documents = schemeDocuments(scheme);
   var applicationSteps = schemeApplicationSteps(scheme);
   var docsHtml = '';
   for (var i = 0; i < documents.length; i++) {
-    docsHtml += '<li>• ' + documents[i] + '</li>';
+    docsHtml += '<li>• ' + DashboardHelpers.escapeHtml(documents[i]) + '</li>';
   }
   var applicationStepsHtml = '';
   if (applicationSteps.length) {
     applicationStepsHtml = '<ol>' + applicationSteps.map(function(step) {
-      return '<li>' + step + '</li>';
+      return '<li>' + DashboardHelpers.escapeHtml(step) + '</li>';
     }).join('') + '</ol>';
   } else {
     applicationStepsHtml = '<p>' +
-      uiText('modal.stepsUnavailable', 'Step-by-step application guidance has not been verified for this listing. Follow the official scheme links below.') +
+      DashboardHelpers.escapeHtml(uiText('modal.stepsUnavailable', 'Step-by-step application guidance has not been verified for this listing. Follow the official scheme links below.')) +
       '</p>';
   }
   var audienceText = scheme.audience.map(function(group) {
@@ -827,17 +1464,17 @@ function openModal(id) {
       uiText('modal.perYear', '/year');
   var eligibilityNote = schemeText(scheme, 'eligibilityNote');
   var eligibilityNoteHtml = eligibilityNote
-    ? '<li>' + uiText('modal.important', 'Important') + ': ' + eligibilityNote + '</li>'
+    ? '<li>' + DashboardHelpers.escapeHtml(uiText('modal.important', 'Important')) + ': ' + DashboardHelpers.escapeHtml(eligibilityNote) + '</li>'
     : '';
   var availability = schemeText(scheme, 'availability');
   var availabilityHtml = availability
-    ? '<p class="card-ministry"><strong>' + uiText('modal.availability', 'Availability') + ':</strong> ' + availability +
-      (scheme.verifiedOn ? ' ' + uiText('modal.checkedOn', 'Checked on') + ' ' + scheme.verifiedOn + '.' : '') + '</p>'
+    ? '<p class="card-ministry"><strong>' + DashboardHelpers.escapeHtml(uiText('modal.availability', 'Availability')) + ':</strong> ' + DashboardHelpers.escapeHtml(availability) +
+      (scheme.verifiedOn ? ' ' + DashboardHelpers.escapeHtml(uiText('modal.checkedOn', 'Checked on')) + ' ' + DashboardHelpers.escapeHtml(scheme.verifiedOn) + '.' : '') + '</p>'
     : '';
   var reviewNoticeHtml = scheme.verificationStatus === 'needs-review' || !scheme.verifiedOn || !scheme.verificationSource
     || !scheme.applicationSteps.length
     ? '<p class="match-caution">' +
-      uiText('modal.reviewNotice', 'Some details have not been source-verified in this tracker. Confirm current conditions on the official portal.') +
+      DashboardHelpers.escapeHtml(uiText('modal.reviewNotice', 'Some details have not been source-verified in this tracker. Confirm current conditions on the official portal.')) +
       '</p>'
     : '';
   var incompleteFieldsHtml = '';
@@ -849,66 +1486,137 @@ function openModal(id) {
       verificationSource: 'Specific checked source'
     };
     incompleteFieldsHtml = '<p class="match-caution"><strong>' +
-      uiText('modal.incompleteFields', 'Unavailable or incomplete in this listing:') +
-      '</strong> ' + scheme.incompleteFields.map(function(field) {
+      DashboardHelpers.escapeHtml(uiText('modal.incompleteFields', 'Unavailable or incomplete in this listing:')) +
+      '</strong> ' + DashboardHelpers.escapeHtml(scheme.incompleteFields.map(function(field) {
         return uiText('modal.incomplete.' + field, incompleteFieldLabels[field] || field);
-      }).join(', ') + '</p>';
+      }).join(', ')) + '</p>';
   }
   var staleNoticeHtml = scheme.verifiedOn && isStale(scheme.verifiedOn)
     ? '<p class="match-caution">' +
-      uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.') +
+      DashboardHelpers.escapeHtml(uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.')) +
       '</p>'
     : '';
   var translationNoticeHtml = translatedFallbackNotice(scheme);
   var verificationSourceHtml = scheme.verificationSource
-    ? '<p><a href="' + scheme.verificationSource + '" target="_blank" rel="noopener noreferrer">' +
-      uiText('modal.source', 'View checked official source') + '</a></p>'
+    ? '<p><a href="' + DashboardHelpers.escapeHtml(scheme.verificationSource) + '" target="_blank" rel="noopener noreferrer">' +
+      DashboardHelpers.escapeHtml(uiText('modal.source', 'View checked official source')) + '</a></p>'
     : '';
+  var deadlineInfo = DashboardHelpers.getDeadlineInfo(scheme.applicationDeadline, new Date());
 
   modalBody.innerHTML =
-    '<h2 id="modal-title">' + schemeText(scheme, 'name') + '</h2>' +
+    '<h2 id="modal-title">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'name')) + '</h2>' +
     officialSchemeName(scheme) +
-    '<p class="card-ministry">' + schemeText(scheme, 'ministry') + '</p>' +
-    '<span class="badge">' + displayLabel('categories', scheme.category) + '</span>' +
+    '<p class="card-ministry">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'ministry')) + '</p>' +
+    '<div id="modal-meta-actions" class="mini-scheme-actions" style="margin-bottom:10px;">' +
+      '<span class="badge">' + DashboardHelpers.escapeHtml(displayLabel('categories', scheme.category)) + '</span>' +
+    '</div>' +
     '<p class="card-scope">' +
-      uiText('scheme.audience', 'Intended for:') + ' ' + audienceText + ' · ' +
-      uiText('scheme.programType', 'Program type:') + ' ' + displayLabel('programTypes', scheme.programType) + ' · ' +
-      uiText('scheme.coverage', 'Coverage:') + ' ' + coverageText +
+      DashboardHelpers.escapeHtml(uiText('scheme.audience', 'Intended for:')) + ' ' + DashboardHelpers.escapeHtml(audienceText) + ' · ' +
+      DashboardHelpers.escapeHtml(uiText('scheme.programType', 'Program type:')) + ' ' + DashboardHelpers.escapeHtml(displayLabel('programTypes', scheme.programType)) + ' · ' +
+      DashboardHelpers.escapeHtml(uiText('scheme.coverage', 'Coverage:')) + ' ' + DashboardHelpers.escapeHtml(coverageText) +
     '</p>' +
-    '<p class="desc" style="margin-top:12px">' + schemeText(scheme, 'description') + '</p>' +
+    '<p class="desc" style="margin-top:12px">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'description')) + '</p>' +
     availabilityHtml +
     reviewNoticeHtml +
     incompleteFieldsHtml +
     translationNoticeHtml +
     staleNoticeHtml +
-    '<div class="card-benefit">💰 ' + schemeText(scheme, 'benefit') + '</div>' +
-    '<h3>📋 ' + uiText('modal.eligibility', 'Eligibility') + '</h3>' +
+    '<div class="card-benefit">💰 ' + DashboardHelpers.escapeHtml(schemeText(scheme, 'benefit')) + '</div>' +
+    '<h3>📋 ' + DashboardHelpers.escapeHtml(uiText('modal.eligibility', 'Eligibility')) + '</h3>' +
     '<ul>' +
-      '<li>' + uiText('modal.age', 'Age') + ': ' + ageEligibility + '</li>' +
-      '<li>' + uiText('modal.income', 'Max Income') + ': ' + incomeEligibility + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('modal.age', 'Age')) + ': ' + DashboardHelpers.escapeHtml(ageEligibility) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('modal.income', 'Max Income')) + ': ' + DashboardHelpers.escapeHtml(incomeEligibility) + '</li>' +
       eligibilityNoteHtml +
-      '<li>' + uiText('modal.gender', 'Gender') + ': ' + displayLabel('genders', scheme.eligibility.gender) + '</li>' +
-      '<li>' + uiText('modal.categories', 'Categories') + ': ' +
-        scheme.eligibility.categories.map(function(category) {
+      '<li>' + DashboardHelpers.escapeHtml(uiText('modal.gender', 'Gender')) + ': ' + DashboardHelpers.escapeHtml(displayLabel('genders', scheme.eligibility.gender)) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('modal.categories', 'Categories')) + ': ' +
+        DashboardHelpers.escapeHtml(scheme.eligibility.categories.map(function(category) {
           return uiText('category.' + category, category);
-        }).join(', ') + '</li>' +
-      '<li>' + uiText('modal.education', 'Education') + ': ' +
-        scheme.eligibility.education.map(function(level) {
+        }).join(', ')) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('modal.education', 'Education')) + ': ' +
+        DashboardHelpers.escapeHtml(scheme.eligibility.education.map(function(level) {
           return displayLabel('educationLevels', level);
-        }).join(', ') + '</li>' +
+        }).join(', ')) + '</li>' +
     '</ul>' +
-    '<h3>📄 ' + uiText('modal.documents', 'Documents to prepare (confirm official requirements)') + '</h3>' +
-    '<p>' + uiText('modal.documentsNote', 'Document requirements can vary by course, state, and application year. Confirm the current list on the official portal.') + '</p>' +
+    '<h3>📄 ' + DashboardHelpers.escapeHtml(uiText('modal.documents', 'Documents to prepare (confirm official requirements)')) + '</h3>' +
+    '<p>' + DashboardHelpers.escapeHtml(uiText('modal.documentsNote', 'Document requirements can vary by course, state, and application year. Confirm the current list on the official portal.')) + '</p>' +
     '<ul>' + docsHtml + '</ul>' +
-    '<h3>📝 ' + uiText('modal.applicationSteps', 'Application guidance') + '</h3>' +
+    '<h3>📝 ' + DashboardHelpers.escapeHtml(uiText('modal.applicationSteps', 'Application guidance')) + '</h3>' +
     applicationStepsHtml +
     verificationSourceHtml +
-    '<a href="' + scheme.link + '" target="_blank" rel="noopener noreferrer" class="apply-btn">' +
-      uiText('modal.openPortal', 'Open Official Portal / Scheme Details') + ' →</a>';
+    '<a href="' + DashboardHelpers.escapeHtml(scheme.link) + '" target="_blank" rel="noopener noreferrer" class="apply-btn">' +
+      DashboardHelpers.escapeHtml(uiText('modal.openPortal', 'Open Official Portal / Scheme Details')) + ' →</a>';
+
+  var modalMetaActions = document.getElementById('modal-meta-actions');
+  var modalDeadlinePill = createDeadlinePill(deadlineInfo);
+  if (modalDeadlinePill) modalMetaActions.appendChild(modalDeadlinePill);
+  modalMetaActions.appendChild(createBookmarkButton(scheme.id));
 
   modalBg.style.display = 'flex';
-  modalCloseBtn.focus();
+  if (!skipHistory) modalCloseBtn.focus();
 }
+
+document.getElementById('dashboard-profile-cta').addEventListener('click', function() {
+  var formSection = document.getElementById('profile-form-section');
+  if (formSection) {
+    formSection.scrollIntoView({ behavior: 'smooth' });
+  }
+  var ageInput = document.getElementById('age');
+  if (ageInput) ageInput.focus();
+});
+
+document.getElementById('scheme-search-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var input = document.getElementById('scheme-search-input');
+  runKeywordSearch(input.value, false);
+});
+
+document.getElementById('scheme-search-clear').addEventListener('click', function() {
+  var input = document.getElementById('scheme-search-input');
+  input.value = '';
+  runKeywordSearch('', true);
+});
+
+var discoveryCategoryButtons = document.querySelectorAll('.discovery-category-btn');
+for (var discoveryIndex = 0; discoveryIndex < discoveryCategoryButtons.length; discoveryIndex++) {
+  discoveryCategoryButtons[discoveryIndex].addEventListener('click', function() {
+    activeDiscoveryCategory = this.getAttribute('data-discovery-category') || 'all';
+    for (var buttonIndex = 0; buttonIndex < discoveryCategoryButtons.length; buttonIndex++) {
+      var isActive = discoveryCategoryButtons[buttonIndex] === this;
+      discoveryCategoryButtons[buttonIndex].classList.toggle('active', isActive);
+      discoveryCategoryButtons[buttonIndex].setAttribute('aria-pressed', isActive ? 'true' : 'false');
+    }
+    refreshDiscoveryResults();
+  });
+}
+
+document.getElementById('discovery-provider').addEventListener('change', refreshDiscoveryResults);
+document.getElementById('discovery-funding').addEventListener('change', refreshDiscoveryResults);
+document.getElementById('discovery-benefit').addEventListener('change', refreshDiscoveryResults);
+
+document.getElementById('discovery-reset').addEventListener('click', function() {
+  document.getElementById('scheme-search-input').value = '';
+  document.getElementById('discovery-provider').value = 'all';
+  document.getElementById('discovery-funding').value = 'all';
+  document.getElementById('discovery-benefit').value = 'all';
+  activeDiscoveryCategory = 'all';
+  for (var buttonIndex = 0; buttonIndex < discoveryCategoryButtons.length; buttonIndex++) {
+    var isActive = discoveryCategoryButtons[buttonIndex].getAttribute('data-discovery-category') === 'all';
+    discoveryCategoryButtons[buttonIndex].classList.toggle('active', isActive);
+    discoveryCategoryButtons[buttonIndex].setAttribute('aria-pressed', isActive ? 'true' : 'false');
+  }
+  activeSearchQuery = '';
+  renderSearchResults('');
+});
+
+document.getElementById('clear-viewed-btn').addEventListener('click', function() {
+  recentlyViewed = [];
+  renderDashboard();
+});
+
+document.getElementById('clear-searched-btn').addEventListener('click', function() {
+  recentSearches = [];
+  renderDashboard();
+});
 
 function closeModal() {
   modalBg.style.display = 'none';
