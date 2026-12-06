@@ -383,6 +383,17 @@ test('toggleBookmarkList, recordViewedList, and recordSearchList maintain dedupl
 test('app.js end-to-end dashboard flows preserve privacy reset and Kannada translations', async () => {
   const elementsById = new Map();
   const allElements = [];
+  const clipboardValues = [];
+  const printedTargets = [];
+  const downloadedBlobs = [];
+  let afterPrintHandler;
+  let scrollHandler;
+  class TestURL extends URL {}
+  TestURL.createObjectURL = (blob) => {
+    downloadedBlobs.push(blob);
+    return 'blob:test-download';
+  };
+  TestURL.revokeObjectURL = () => {};
 
   function makeElement(tagName, id) {
     const attrs = {};
@@ -433,6 +444,7 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
         if (child && child.id) elementsById.set(child.id, child);
         return child;
       },
+      click() {},
       insertBefore(newNode, refNode) {
         const idx = children.indexOf(refNode);
         if (idx === -1) children.push(newNode);
@@ -446,7 +458,14 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
         }
         return makeElement('button');
       },
-      querySelectorAll() { return []; },
+      querySelectorAll(selector) {
+        if (selector === '.rejection-document-check') {
+          return children.reduce((inputs, child) => {
+            return inputs.concat((child.children || []).filter((item) => item.classList.contains('rejection-document-check')));
+          }, []);
+        }
+        return [];
+      },
       scrollIntoView() {},
       focus() {},
       addEventListener(type, fn) {
@@ -476,6 +495,12 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   langEn.setAttribute('data-language', 'en');
   const langKn = makeElement('button');
   langKn.setAttribute('data-language', 'kn');
+  const fontSizeButtons = ['small', 'normal', 'large'].map((size) => {
+    const button = makeElement('button');
+    button.setAttribute('data-font-size', size);
+    return button;
+  });
+  const reducedMotionButton = getOrCreateById('reduced-motion-toggle');
   const filterAll = makeElement('button');
   filterAll.setAttribute('data-filter', 'All');
   filterAll.classList.add('active');
@@ -490,7 +515,8 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   const sandbox = {
     console,
     Date,
-    URL,
+    URL: TestURL,
+    Blob,
     Headers,
     Promise,
     JSON,
@@ -506,11 +532,32 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
     clearTimeout,
     checkEligibility,
     DashboardHelpers: helpers,
-    navigator: { onLine: true },
+    navigator: {
+      onLine: true,
+      clipboard: {
+        writeText: (text) => {
+          clipboardValues.push(text);
+          return Promise.resolve();
+        }
+      }
+    },
     document: {
       title: '',
       activeElement: null,
-      documentElement: { lang: 'en' },
+      documentElement: {
+        lang: 'en',
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+        getAttribute(name) { return this.attributes[name] || null; },
+        removeAttribute(name) { delete this.attributes[name]; }
+      },
+      body: {
+        attributes: {},
+        setAttribute(name, value) { this.attributes[name] = String(value); },
+        removeAttribute(name) { delete this.attributes[name]; },
+        appendChild() {},
+        removeChild() {}
+      },
       getElementById: getOrCreateById,
       createElement: (tag) => makeElement(tag),
       createTextNode: (text) => ({ nodeType: 3, textContent: String(text) }),
@@ -524,6 +571,7 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
         if (sel === '.language-btn') return [langEn, langKn];
         if (sel === '.filter-btn') return [filterAll];
         if (sel === '.discovery-category-btn') return discoveryCategoryButtons;
+        if (sel === '.font-size-btn') return fontSizeButtons;
         if (sel === '.compare-btn') return allElements.filter((element) => element.classList.contains('compare-btn'));
         return [];
       }
@@ -540,7 +588,12 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
     },
     window: {
       setTimeout,
-      addEventListener() {}
+      matchMedia: () => ({ matches: false }),
+      print: () => printedTargets.push(sandbox.document.body.attributes['data-print-target']),
+      addEventListener(type, fn) {
+        if (type === 'afterprint') afterPrintHandler = fn;
+        if (type === 'scroll') scrollHandler = fn;
+      }
     }
   };
   sandbox.self = sandbox;
@@ -549,6 +602,25 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   vm.runInNewContext(appCode, sandbox, { filename: 'app.js' });
 
   await new Promise((r) => setTimeout(r, 40));
+  assert.equal(sandbox.document.documentElement.attributes['data-font-size'], 'normal');
+  fontSizeButtons[2].dispatch('click');
+  assert.equal(sandbox.document.documentElement.attributes['data-font-size'], 'large');
+  assert.equal(fontSizeButtons[2].getAttribute('aria-pressed'), 'true');
+  assert.match(getOrCreateById('accessibility-status').textContent, /Text size: Large/);
+  reducedMotionButton.dispatch('click');
+  assert.equal(sandbox.document.documentElement.attributes['data-reduced-motion'], 'true');
+  assert.equal(reducedMotionButton.getAttribute('aria-pressed'), 'true');
+  reducedMotionButton.dispatch('click');
+  assert.equal(sandbox.document.documentElement.getAttribute('data-reduced-motion'), null);
+  assert.equal(reducedMotionButton.getAttribute('aria-pressed'), 'false');
+
+  sandbox.window.pageYOffset = 500;
+  scrollHandler();
+  assert.equal(getOrCreateById('back-to-top').hidden, false);
+  getOrCreateById('back-to-top').dispatch('click');
+  sandbox.window.pageYOffset = 0;
+  scrollHandler();
+  assert.equal(getOrCreateById('back-to-top').hidden, true);
 
   // 1. Submit student profile -> matching count, active profile chip, recommended, deadlines, profile search history
   getOrCreateById('age').value = '19';
@@ -563,6 +635,13 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   await new Promise((r) => setTimeout(r, 20));
 
   assert.equal(getOrCreateById('stat-matching-count').textContent, '3');
+  assert.equal(getOrCreateById('download-matches-pdf').disabled, false);
+  assert.equal(getOrCreateById('breadcrumb-results-item').hidden, false);
+  assert.equal(getOrCreateById('breadcrumb-results-link').getAttribute('aria-current'), 'page');
+  assert.match(getOrCreateById('results-list').children[0].innerHTML, /class="term-tooltip" tabindex="0"/);
+  assert.equal(sandbox.requestPrint('results', getOrCreateById('matches-export-status')), true);
+  assert.equal(printedTargets[0], 'results');
+  afterPrintHandler();
   assert.match(getOrCreateById('dashboard-active-profile').textContent, /Karnataka/);
   assert.ok(getOrCreateById('recommended-list').children.length > 0);
   assert.ok(getOrCreateById('upcoming-deadlines-list').children.length > 0);
@@ -613,9 +692,18 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   sandbox.openModal(4);
   assert.equal(getOrCreateById('stat-viewed-count').textContent, '1');
   assert.equal(getOrCreateById('recently-viewed-list').children.length, 1);
+  assert.equal(getOrCreateById('breadcrumb-detail-name').textContent, sandbox.schemes.find((scheme) => scheme.id === 4).name);
   assert.equal(getOrCreateById('modal-document-checklist').children.length, 5);
   assert.match(getOrCreateById('modal-body').innerHTML, /Frequently asked questions/);
   assert.equal(getOrCreateById('document-missing-items').children.length, 5);
+  assert.equal(
+    await sandbox.copyOfficialApplicationLink(sandbox.schemes.find((scheme) => scheme.id === 4).link, getOrCreateById('scheme-sharing-status')),
+    true
+  );
+  assert.equal(clipboardValues[0], sandbox.schemes.find((scheme) => scheme.id === 4).link);
+  assert.match(getOrCreateById('scheme-sharing-status').textContent, /link copied/i);
+  assert.equal(await sandbox.copyOfficialApplicationLink('http://invalid.example', getOrCreateById('scheme-sharing-status')), false);
+  assert.match(getOrCreateById('scheme-sharing-status').textContent, /valid HTTPS/i);
   assert.match(getOrCreateById('document-missing-items').children[0].children[1].textContent, /UIDAI services/);
   const firstDocumentCheckbox = getOrCreateById('modal-document-checklist').children[0].children[0].children[0];
   firstDocumentCheckbox.checked = true;
@@ -643,14 +731,62 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   }
   assert.match(getOrCreateById('document-readiness-status').textContent, /5 of 5/);
   assert.match(getOrCreateById('document-missing-items').children[0].textContent, /marked all required documents as ready/);
+  const checklistText = sandbox.formatDocumentChecklist(
+    sandbox.schemes.find((scheme) => scheme.id === 4),
+    sandbox.schemeDocuments(sandbox.schemes.find((scheme) => scheme.id === 4))
+  );
+  assert.match(checklistText, /\[x\].*Ready/);
+  assert.match(checklistText, /Confirm current document requirements/);
+  assert.equal(sandbox.downloadTextFile('checklist.txt', checklistText, getOrCreateById('scheme-sharing-status')), true);
+  assert.match(await downloadedBlobs[0].text(), /\[x\].*Ready/);
 
   // 3. Toggle bookmark -> updates bookmarks list & count
   sandbox.toggleBookmark(4);
   assert.equal(getOrCreateById('stat-bookmarks-count').textContent, '1');
   assert.equal(getOrCreateById('bookmarked-list').children.length, 1);
+  assert.match(getOrCreateById('bookmark-status').textContent, /added to bookmarks/);
   assert.equal(getOrCreateById('modal-document-checklist').children[0].children[0].children[0].checked, true);
+  sandbox.toggleBookmark(4);
+  assert.equal(getOrCreateById('stat-bookmarks-count').textContent, '0');
+  assert.match(getOrCreateById('bookmark-status').textContent, /removed from bookmarks/);
+  sandbox.toggleBookmark(4);
 
-  // 4. Keyword search -> updates search results & recently searched
+  getOrCreateById('modal-back-to-results').dispatch('click');
+  assert.equal(getOrCreateById('modal-bg').style.display, 'none');
+  assert.equal(getOrCreateById('breadcrumb-detail-item').hidden, true);
+  sandbox.openModal(4, true);
+
+  // 4. Rejection analysis keeps explanations tentative and flags likely document issues.
+  const rejectionScheme = sandbox.schemes.find((scheme) => scheme.id === 4);
+  const rejectionSelect = getOrCreateById('rejection-scheme');
+  rejectionSelect.value = '4';
+  rejectionSelect.dispatch('change');
+  assert.equal(getOrCreateById('rejection-document-fieldset').hidden, false);
+  const incomeDocumentOption = getOrCreateById('rejection-document-options').children.find(
+    (label) => label.children[1].textContent === 'Income Certificate'
+  );
+  incomeDocumentOption.children[0].checked = true;
+  getOrCreateById('rejection-reason').value = 'Income certificate missing and application incomplete';
+  getOrCreateById('rejection-form').dispatch('submit');
+
+  const rejectionAnalysis = sandbox.buildRejectionAnalysis(
+    rejectionScheme,
+    'Income certificate missing and application incomplete',
+    ['Income Certificate'],
+    sandbox.studentProfile
+  );
+  assert.ok(rejectionAnalysis.possibleReasons.some((item) => item.key === 'documents'));
+  assert.ok(rejectionAnalysis.possibleReasons.some((item) => item.key === 'processing'));
+  assert.ok(rejectionAnalysis.identifiedDocuments.some((item) => item.name === 'Income Certificate'));
+  assert.ok(rejectionAnalysis.correctiveActions.includes('documentsIdentified'));
+  assert.ok(rejectionAnalysis.alternatives.length > 0);
+  assert.ok(rejectionAnalysis.alternatives.every((item) => item.scheme.id !== rejectionScheme.id));
+  assert.equal(sandbox.buildRejectionAnalysis(rejectionScheme, 'Denied', [], null).possibleReasons.length, 4);
+  assert.equal(getOrCreateById('rejection-analysis-results').hidden, false);
+  assert.match(getOrCreateById('rejection-analysis-results').children[0].textContent, /Possible explanations only/);
+  assert.match(getOrCreateById('rejection-analysis-results').children[3].children[1].textContent, /not confirm/i);
+
+  // 5. Keyword search -> updates search results & recently searched
   getOrCreateById('scheme-search-input').value = 'Pragati';
   getOrCreateById('scheme-search-form').dispatch('submit');
   assert.equal(getOrCreateById('search-results-container').style.display, 'block');
@@ -668,9 +804,14 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   assert.equal(compareButton.getAttribute('aria-pressed'), 'true');
   assert.match(getOrCreateById('comparison-status').textContent, /2 scholarships/);
   const comparisonTable = getOrCreateById('comparison-results').children[0];
+  assert.equal(getOrCreateById('print-comparison').disabled, false);
   assert.equal(comparisonTable.children[0].children[0].children.length, 3);
   assert.equal(comparisonTable.children[1].children.length, 5);
   assert.equal(comparisonTable.children[1].children[0].children[1].className, 'comparison-difference');
+  assert.equal(sandbox.requestPrint('comparison', getOrCreateById('comparison-export-status')), true);
+  assert.equal(printedTargets[1], 'comparison');
+  afterPrintHandler();
+  assert.equal(sandbox.document.body.attributes['data-print-target'], undefined);
   sandbox.toggleComparison(4);
   assert.equal(compareButton.getAttribute('aria-pressed'), 'false');
   assert.equal(getOrCreateById('comparison-results').children.length, 0);
@@ -680,6 +821,7 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(sandbox.document.documentElement.lang, 'kn');
   assert.match(getOrCreateById('dashboard-active-profile').textContent, /ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್/);
+  assert.match(getOrCreateById('bookmark-status').textContent, /ಬುಕ್‌ಮಾರ್ಕ್‌ಗಳಿಗೆ ಸೇರಿಸಲಾಗಿದೆ/);
 
   // 8. Reset form ("Clear profile") -> clears profile matches and profile search entries
   formEl.dispatch('reset');

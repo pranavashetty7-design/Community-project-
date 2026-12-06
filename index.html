@@ -8,18 +8,70 @@
 </head>
 <body>
 
-  <header>
+  <a class="skip-link" href="#main-content" data-i18n="accessibility.skip">Skip to main content</a>
+
+  <header id="page-top">
     <h1 data-i18n="header.title">🎓 Scholarship & Scheme Checker</h1>
     <p data-i18n="header.subtitle">Student-focused guidance for selected Indian scholarships, education loans, and apprenticeship schemes</p>
     <div class="language-toggle" role="group" aria-label="Choose language" data-i18n-aria-label="language.label">
       <button type="button" class="language-btn active" data-language="en" aria-pressed="true">English</button>
       <button type="button" class="language-btn" data-language="kn" aria-pressed="false">ಕನ್ನಡ</button>
     </div>
+    <div class="accessibility-toolbar" role="group" aria-label="Display options" data-i18n-aria-label="accessibility.controlsLabel">
+      <span class="accessibility-toolbar-label" data-i18n="accessibility.textSize">Text size</span>
+      <div class="font-size-controls" role="group" aria-label="Text size" data-i18n-aria-label="accessibility.textSize">
+        <button type="button" class="font-size-btn" data-font-size="small" aria-label="Smaller text" aria-pressed="false" data-i18n-aria-label="accessibility.smaller">A−</button>
+        <button type="button" class="font-size-btn" data-font-size="normal" aria-label="Default text size" aria-pressed="true" data-i18n-aria-label="accessibility.defaultSize">A</button>
+        <button type="button" class="font-size-btn" data-font-size="large" aria-label="Larger text" aria-pressed="false" data-i18n-aria-label="accessibility.larger">A+</button>
+      </div>
+      <button type="button" id="reduced-motion-toggle" class="motion-toggle" aria-pressed="false" data-i18n="accessibility.reduceMotion">Reduce animations</button>
+      <span id="accessibility-status" class="sr-only" role="status" aria-live="polite"></span>
+    </div>
     <p id="language-status" role="status" aria-live="polite"></p>
     <p id="network-status" role="status" aria-live="polite"></p>
   </header>
 
-  <main>
+  <main id="main-content" tabindex="-1">
+    <div class="page-navigation">
+      <nav id="breadcrumbs" aria-label="Breadcrumb" data-i18n-aria-label="breadcrumb.label">
+        <ol>
+          <li><a href="#student-dashboard" data-i18n="breadcrumb.home">Home</a></li>
+          <li><a id="breadcrumb-eligibility-link" href="#profile-form-section" data-i18n="breadcrumb.eligibility" aria-current="page">Eligibility checker</a></li>
+          <li id="breadcrumb-results-item" hidden><a id="breadcrumb-results-link" href="#results-section" data-i18n="breadcrumb.results">Matching results</a></li>
+          <li id="breadcrumb-detail-item" hidden aria-current="page"><span id="breadcrumb-detail-name"></span></li>
+        </ol>
+      </nav>
+      <a class="help-nav-link" href="#help-section" data-i18n="help.nav">Help and instructions</a>
+      <a class="help-nav-link" href="#rejection-analyzer" data-i18n="rejection.nav">Rejection analyzer</a>
+    </div>
+
+    <p id="bookmark-status" class="bookmark-status" role="status" aria-live="polite"></p>
+
+    <section id="help-section" class="help-instructions" aria-labelledby="help-heading">
+      <details>
+        <summary id="help-heading" data-i18n="help.title">Help and instructions</summary>
+        <div class="help-content">
+          <p data-i18n="help.intro">Use this page to explore possible matches, compare schemes, and prepare before applying.</p>
+          <ol>
+            <li data-i18n="help.step.profile">Enter your profile in the eligibility form. Your answers are processed in this page and are not sent to a server.</li>
+            <li data-i18n="help.step.results">Review matching results and open View Details for requirements, documents, and application guidance.</li>
+            <li data-i18n="help.step.verify">A possible match is not an eligibility decision. Verify current rules, deadlines, and application links on the official portal.</li>
+            <li data-i18n="help.step.save">Bookmark schemes to find them in your dashboard, or select two or more to compare them.</li>
+            <li data-i18n="help.step.documents">Use the document checklist to track preparation; its readiness marks remain in this browser session.</li>
+          </ol>
+          <h3 data-i18n="help.glossary">Helpful terms</h3>
+          <dl class="help-glossary">
+            <dt><span class="term-tooltip" tabindex="0" data-i18n="help.term.match" data-i18n-title="help.tooltip.match" data-i18n-aria-label="help.tooltip.matchLabel" title="A possible match is not an eligibility confirmation.">Possible match</span></dt>
+            <dd data-i18n="help.definition.match">The profile checks only selected criteria; the scheme authority decides final eligibility.</dd>
+            <dt><span class="term-tooltip" tabindex="0" data-i18n="help.term.deadline" data-i18n-title="help.tooltip.deadline" data-i18n-aria-label="help.tooltip.deadlineLabel" title="A listed date may need confirmation on the official portal.">Deadline status</span></dt>
+            <dd data-i18n="help.definition.deadline">Dates may be unverified or change; confirm the current application window with the official source.</dd>
+            <dt><span class="term-tooltip" tabindex="0" data-i18n="help.term.benefit" data-i18n-title="help.tooltip.benefit" data-i18n-aria-label="help.tooltip.benefitLabel" title="Actual benefits depend on scheme rules and approval.">Benefit</span></dt>
+            <dd data-i18n="help.definition.benefit">The listed amount or support is guidance; check current scheme rules for the final amount.</dd>
+          </dl>
+        </div>
+      </details>
+    </section>
+
     <section id="student-dashboard" class="dashboard-section" aria-labelledby="dashboard-heading">
       <div class="dashboard-header">
         <div>
@@ -98,7 +150,7 @@
           </div>
           <button type="button" id="discovery-reset" class="discovery-reset-btn" data-i18n="discovery.reset">Reset filters</button>
         </div>
-        <div id="search-results-container" class="search-results-container" style="display:none;" aria-live="polite"></div>
+        <div id="search-results-container" class="search-results-container" style="display:none;"></div>
       </div>
 
       <div class="dashboard-grid">
@@ -188,7 +240,7 @@
           <button type="submit" class="application-tracker-add-btn" data-i18n="applicationTracker.add">Add application</button>
         </form>
         <p id="application-tracker-status" class="application-tracker-status" role="status" aria-live="polite"></p>
-        <div id="application-tracker-list" class="application-tracker-list" aria-live="polite"></div>
+        <div id="application-tracker-list" class="application-tracker-list"></div>
       </section>
 
       <section id="deadline-management" class="deadline-management" aria-labelledby="deadline-heading">
@@ -204,10 +256,10 @@
         </div>
         <div class="deadline-calendar-toolbar">
           <button type="button" id="deadline-month-previous" class="secondary-action-btn" aria-label="Previous month" data-i18n="deadlines.previous" data-i18n-aria-label="deadlines.previous">Previous</button>
-          <h3 id="deadline-calendar-month"></h3>
+          <h3 id="deadline-calendar-month" aria-live="polite"></h3>
           <button type="button" id="deadline-month-next" class="secondary-action-btn" aria-label="Next month" data-i18n="deadlines.next" data-i18n-aria-label="deadlines.next">Next</button>
         </div>
-        <div id="deadline-calendar" class="deadline-calendar" aria-live="polite"></div>
+        <div id="deadline-calendar" class="deadline-calendar"></div>
         <div class="deadline-filter-bar" role="group" aria-label="Filter scholarships by application status" data-i18n-aria-label="deadlines.filterLabel">
           <button type="button" class="deadline-filter-btn active" data-deadline-filter="all" aria-pressed="true" data-i18n="deadlines.filter.all">All</button>
           <button type="button" class="deadline-filter-btn" data-deadline-filter="upcoming" aria-pressed="false" data-i18n="deadlines.filter.upcoming">Upcoming</button>
@@ -223,7 +275,7 @@
       <section id="recent-announcements" class="recent-announcements" aria-labelledby="announcements-heading">
         <h2 id="announcements-heading" data-i18n="announcements.title">Recent official announcements and notices</h2>
         <p data-i18n="announcements.subtitle">Announcement dates are shown only when supplied by the official listing.</p>
-        <div id="announcement-list" aria-live="polite"></div>
+        <div id="announcement-list"></div>
       </section>
     </section>
 
@@ -275,7 +327,10 @@
             </select>
           </div>
           <div class="form-group">
-            <label for="income" data-i18n="field.income">Annual Family Income (₹)</label>
+            <div class="field-label-with-help">
+              <label for="income" data-i18n="field.income">Annual Family Income (₹)</label>
+              <span class="term-tooltip" tabindex="0" data-i18n-title="help.tooltip.income" data-i18n-aria-label="help.tooltip.incomeLabel" title="Enter your household's total annual income before tax.">ⓘ</span>
+            </div>
             <input type="number" id="income" placeholder="e.g. 300000" data-i18n-placeholder="placeholder.income" min="0" required>
           </div>
         </div>
@@ -307,26 +362,55 @@
         </div>
 
         <p id="data-status" role="status" aria-live="polite">Loading scholarship information...</p>
-        <button type="submit" class="submit-btn" data-i18n="form.submit" disabled>🔍 Find Matching Schemes</button>
+        <button type="submit" class="submit-btn" data-i18n="form.submit" disabled>Find Matching Schemes</button>
         <button type="reset" id="clear-profile" class="clear-btn" data-i18n="form.clear">Clear profile</button>
         <p class="privacy-note" data-i18n="form.privacy">Your answers are processed in this page and are not sent to a server or stored by this app. Use Clear profile to remove them.</p>
       </form>
     </section>
 
     <!-- Results -->
-    <section id="results-section" style="display:none;">
-      <div class="results-summary" id="results-summary" role="status" aria-live="polite"></div>
+    <section id="results-section" tabindex="-1" aria-labelledby="results-summary" style="display:none;">
+      <h2 class="results-summary" id="results-summary" role="status" aria-live="polite"></h2>
+      <div class="sharing-actions screen-only">
+        <button type="button" id="download-matches-pdf" class="secondary-action-btn" data-i18n="sharing.matchesPdf">Save matched list as PDF</button>
+        <p id="matches-export-status" class="sharing-status" role="status" aria-live="polite"></p>
+      </div>
 
-      <div class="filter-row" id="filter-row">
-        <button class="filter-btn active" data-filter="All" data-i18n="filter.all">All</button>
-        <button class="filter-btn" data-filter="Education" data-i18n="filter.education">Education</button>
-        <button class="filter-btn" data-filter="SC/ST/OBC" data-i18n="filter.reserved">SC/ST/OBC</button>
-        <button class="filter-btn" data-filter="Women" data-i18n="filter.women">Women</button>
+      <div class="filter-row" id="filter-row" role="group" aria-label="Filter matching scholarships" data-i18n-aria-label="accessibility.resultsFilters">
+        <button type="button" class="filter-btn active" data-filter="All" aria-pressed="true" data-i18n="filter.all">All</button>
+        <button type="button" class="filter-btn" data-filter="Education" aria-pressed="false" data-i18n="filter.education">Education</button>
+        <button type="button" class="filter-btn" data-filter="SC/ST/OBC" aria-pressed="false" data-i18n="filter.reserved">SC/ST/OBC</button>
+        <button type="button" class="filter-btn" data-filter="Women" aria-pressed="false" data-i18n="filter.women">Women</button>
       </div>
 
       <div id="results-list"></div>
-      <p id="no-results" data-i18n="results.none" style="display:none; text-align:center; color:#888; padding:30px;">No schemes found for this filter.</p>
-      <div id="official-listings" aria-live="polite"></div>
+      <p id="no-results" role="status" style="display:none; text-align:center; color:#555; padding:30px;">No scholarships or schemes match the current profile and filter.</p>
+      <div id="official-listings"></div>
+    </section>
+
+    <section id="rejection-analyzer" class="form-section rejection-analyzer" aria-labelledby="rejection-heading">
+      <h2 id="rejection-heading" data-i18n="rejection.title">Scholarship rejection analyzer</h2>
+      <p class="rejection-intro" data-i18n="rejection.intro">Review a rejection notice and find practical next steps. This tool offers possible explanations only; it cannot confirm why an authority rejected an application.</p>
+      <p class="privacy-note" data-i18n="rejection.privacy">Your rejection reason is analyzed in this page only and is not sent to a server or saved.</p>
+      <form id="rejection-form" class="rejection-form">
+        <div class="form-group">
+          <label for="rejection-scheme" data-i18n="rejection.schemeLabel">Scholarship you were rejected from</label>
+          <select id="rejection-scheme" required>
+            <option value="" selected disabled data-i18n="rejection.schemePlaceholder">Choose a scholarship</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label for="rejection-reason" data-i18n="rejection.reasonLabel">Rejection reason or notice text</label>
+          <textarea id="rejection-reason" rows="4" maxlength="1200" required placeholder="For example: income certificate unclear, application incomplete, or eligibility criteria not met" data-i18n-placeholder="rejection.reasonPlaceholder"></textarea>
+        </div>
+        <fieldset id="rejection-document-fieldset" class="rejection-document-fieldset" hidden>
+          <legend data-i18n="rejection.documentsLabel">Select documents the notice says are missing, invalid, expired, or unreadable</legend>
+          <div id="rejection-document-options" class="rejection-document-options"></div>
+        </fieldset>
+        <button type="submit" class="submit-btn" id="rejection-analyze-button" data-i18n="rejection.analyze" disabled>Review possible reasons</button>
+        <button type="reset" class="clear-btn" data-i18n="rejection.clear">Clear analyzer</button>
+      </form>
+      <div id="rejection-analysis-results" class="rejection-analysis-results" aria-live="polite" hidden></div>
     </section>
 
     <section id="comparison-section" class="comparison-section" aria-labelledby="comparison-heading">
@@ -335,7 +419,11 @@
           <h2 id="comparison-heading">Compare scholarships</h2>
           <p id="comparison-status" aria-live="polite">Select two or more scholarships to compare benefits, eligibility, documents, deadlines, and renewal conditions.</p>
         </div>
-        <button type="button" id="clear-comparison" class="panel-clear-btn" style="display:none;">Clear selection</button>
+        <div class="comparison-header-actions screen-only">
+          <button type="button" id="print-comparison" class="secondary-action-btn" data-i18n="sharing.comparisonPrint" disabled>Print comparison report</button>
+          <button type="button" id="clear-comparison" class="panel-clear-btn" style="display:none;">Clear selection</button>
+          <p id="comparison-export-status" class="sharing-status" role="status" aria-live="polite"></p>
+        </div>
       </div>
       <div id="comparison-selection" class="comparison-selection" aria-live="polite"></div>
       <div id="comparison-results" class="comparison-results"></div>
@@ -350,7 +438,7 @@
     </div>
   </div>
 
-  <footer>
+  <footer id="site-footer">
     <p data-i18n="footer.disclaimer">⚠️ This is for information only. Please verify on official government portals before applying.</p>
     <p><span data-i18n="footer.links">Useful links:</span>
       <a href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">NSP</a> |
@@ -358,6 +446,8 @@
       <a href="https://myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme</a>
     </p>
   </footer>
+
+  <button type="button" id="back-to-top" class="back-to-top screen-only" aria-label="Back to top" data-i18n-aria-label="navigation.backToTop" hidden>↑</button>
 
   <script src="matcher.js"></script>
   <script src="dashboard-helpers.js"></script>
