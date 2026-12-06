@@ -4,6 +4,11 @@ var resultsSection = document.getElementById('results-section');
 var resultsList = document.getElementById('results-list');
 var resultsSummary = document.getElementById('results-summary');
 var noResults = document.getElementById('no-results');
+var rejectionForm = document.getElementById('rejection-form');
+var rejectionSchemeSelect = document.getElementById('rejection-scheme');
+var rejectionDocumentFieldset = document.getElementById('rejection-document-fieldset');
+var rejectionDocumentOptions = document.getElementById('rejection-document-options');
+var rejectionAnalysisResults = document.getElementById('rejection-analysis-results');
 var matchedSchemes = [];
 var schemes = [];
 var schemesLoaded = false;
@@ -12,6 +17,9 @@ var networkStatus = document.getElementById('network-status');
 var languageStatus = document.getElementById('language-status');
 var submitButton = form.querySelector('button[type="submit"]');
 var languageButtons = document.querySelectorAll('.language-btn');
+var fontSizeButtons = document.querySelectorAll('.font-size-btn');
+var reducedMotionButton = document.getElementById('reduced-motion-toggle');
+var accessibilityStatus = document.getElementById('accessibility-status');
 var currentLanguage = 'en';
 var currentDataStatus = 'loading';
 var kannadaTranslations = null;
@@ -35,7 +43,9 @@ var recentSearches = [];
 var activeSearchQuery = '';
 var activeDiscoveryCategory = 'all';
 var comparedSchemeIds = [];
+var lastBookmarkFeedback = null;
 var documentChecklistState = {};
+var lastRejectionSubmission = null;
 var applicationTrackerEntries = [];
 var nextApplicationTrackerId = 1;
 var deadlineCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
@@ -47,6 +57,30 @@ function findSchemeById(id) {
     if (schemes[i].id === id) return schemes[i];
   }
   return null;
+}
+
+function updateBreadcrumbs(scheme) {
+  var eligibilityLink = document.getElementById('breadcrumb-eligibility-link');
+  var resultsItem = document.getElementById('breadcrumb-results-item');
+  var resultsLink = document.getElementById('breadcrumb-results-link');
+  var detailItem = document.getElementById('breadcrumb-detail-item');
+  var detailName = document.getElementById('breadcrumb-detail-name');
+  var hasResults = resultsSection.style.display !== 'none';
+  if (resultsItem) resultsItem.hidden = !hasResults;
+  if (detailItem) detailItem.hidden = !scheme;
+  if (detailName) detailName.textContent = scheme ? schemeText(scheme, 'name') : '';
+  if (eligibilityLink) {
+    if (!hasResults && !scheme) eligibilityLink.setAttribute('aria-current', 'page');
+    else eligibilityLink.removeAttribute('aria-current');
+  }
+  if (detailItem) {
+    if (scheme) detailItem.setAttribute('aria-current', 'page');
+    else detailItem.removeAttribute('aria-current');
+  }
+  if (resultsLink) {
+    if (hasResults && !scheme) resultsLink.setAttribute('aria-current', 'page');
+    else resultsLink.removeAttribute('aria-current');
+  }
 }
 
 function comparisonEligibility(scheme) {
@@ -80,14 +114,14 @@ function updateCompareButtons(clickedButton) {
     var isSelected = comparedSchemeIds.indexOf(id) !== -1;
     button.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
     button.textContent = isSelected
-      ? uiText('comparison.selectedButton', '✓ Selected to compare')
+      ? uiText('comparison.selectedButton', 'Selected to compare')
       : uiText('comparison.compareButton', 'Compare');
   }
   if (clickedButton && !clickedButtonFound) {
     var clickedSelected = comparedSchemeIds.indexOf(Number(clickedButton.getAttribute('data-scheme-id'))) !== -1;
     clickedButton.setAttribute('aria-pressed', clickedSelected ? 'true' : 'false');
     clickedButton.textContent = clickedSelected
-      ? uiText('comparison.selectedButton', '✓ Selected to compare')
+      ? uiText('comparison.selectedButton', 'Selected to compare')
       : uiText('comparison.compareButton', 'Compare');
   }
 }
@@ -101,6 +135,8 @@ function renderComparison() {
   var selected = comparedSchemeIds.map(findSchemeById).filter(Boolean);
   selection.textContent = ''; results.textContent = '';
   if (clearBtn) clearBtn.style.display = selected.length ? 'inline-block' : 'none';
+  var printButton = document.getElementById('print-comparison');
+  if (printButton) printButton.disabled = selected.length < 2;
   status.textContent = selected.length < 2
     ? (selected.length
       ? uiText('comparison.selectAnother', 'Select one more scholarship to start comparing.')
@@ -159,7 +195,7 @@ function createCompareButton(id) {
   btn.setAttribute('data-scheme-id', id);
   btn.setAttribute('aria-pressed', selected ? 'true' : 'false');
   btn.textContent = selected
-    ? uiText('comparison.selectedButton', '✓ Selected to compare')
+  ? uiText('comparison.selectedButton', 'Selected to compare')
     : uiText('comparison.compareButton', 'Compare');
   btn.addEventListener('click', function() { toggleComparison(id, btn); });
   return btn;
@@ -229,12 +265,28 @@ function isBookmarked(id) {
   return bookmarkedIds.indexOf(id) !== -1;
 }
 
+function renderBookmarkStatus() {
+  if (!lastBookmarkFeedback) return;
+  var status = document.getElementById('bookmark-status');
+  if (!status) return;
+  var scheme = findSchemeById(lastBookmarkFeedback.id);
+  var name = scheme ? schemeText(scheme, 'name') : uiText('bookmark.unknown', 'Scholarship');
+  var key = lastBookmarkFeedback.removed ? 'bookmark.removed' : 'bookmark.added';
+  var fallback = lastBookmarkFeedback.removed
+    ? '{name} removed from bookmarks.'
+    : '{name} added to bookmarks.';
+  status.textContent = uiText(key, fallback).replace('{name}', name);
+}
+
 function toggleBookmark(id) {
+  var wasBookmarked = isBookmarked(id);
   bookmarkedIds = DashboardHelpers.toggleBookmarkList(bookmarkedIds, id);
+  lastBookmarkFeedback = { id: id, removed: wasBookmarked };
   renderDashboard();
   if (resultsSection.style.display !== 'none') {
     showResults(getVisibleFilteredSchemes());
   }
+  renderBookmarkStatus();
   if (openSchemeId === id) {
     openModal(id, true);
   }
@@ -325,6 +377,45 @@ function uiText(key, fallback) {
   return fallback;
 }
 
+function setFontSize(size, announce) {
+  var sizes = ['small', 'normal', 'large'];
+  if (sizes.indexOf(size) === -1) return;
+  document.documentElement.setAttribute('data-font-size', size);
+  for (var i = 0; i < fontSizeButtons.length; i++) {
+    var selected = fontSizeButtons[i].getAttribute('data-font-size') === size;
+    fontSizeButtons[i].setAttribute('aria-pressed', selected ? 'true' : 'false');
+  }
+  if (announce && accessibilityStatus) {
+    var englishSizeLabels = { small: 'Small', normal: 'Default', large: 'Large' };
+    var sizeLabel = uiText('accessibility.size.' + size, englishSizeLabels[size]);
+    accessibilityStatus.textContent = uiText('accessibility.sizeStatus', 'Text size: {size}')
+      .replace('{size}', sizeLabel);
+  }
+}
+
+function prefersReducedMotion() {
+  return document.documentElement.getAttribute('data-reduced-motion') === 'true' ||
+    (typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+setFontSize('normal', false);
+for (var fontSizeIndex = 0; fontSizeIndex < fontSizeButtons.length; fontSizeIndex++) {
+  fontSizeButtons[fontSizeIndex].addEventListener('click', function() {
+    setFontSize(this.getAttribute('data-font-size'), true);
+  });
+}
+
+if (reducedMotionButton) {
+  reducedMotionButton.setAttribute('aria-pressed', 'false');
+  reducedMotionButton.addEventListener('click', function() {
+    var reduceMotion = this.getAttribute('aria-pressed') !== 'true';
+    this.setAttribute('aria-pressed', reduceMotion ? 'true' : 'false');
+    if (reduceMotion) document.documentElement.setAttribute('data-reduced-motion', 'true');
+    else document.documentElement.removeAttribute('data-reduced-motion');
+  });
+}
+
 function populateDiscoveryProviders() {
   var select = document.getElementById('discovery-provider');
   if (!select) return;
@@ -346,9 +437,278 @@ function populateDiscoveryProviders() {
   select.value = providers.indexOf(selectedProvider) !== -1 ? selectedProvider : 'all';
 }
 
+function getSelectedRejectionDocuments() {
+  if (!rejectionDocumentOptions) return [];
+  var checkboxes = rejectionDocumentOptions.querySelectorAll('.rejection-document-check');
+  var selected = [];
+  for (var i = 0; i < checkboxes.length; i++) {
+    if (checkboxes[i].checked) selected.push(Number(checkboxes[i].value));
+  }
+  return selected;
+}
+
+function renderRejectionDocumentOptions(scheme, selectedDocuments) {
+  if (!rejectionDocumentOptions || !rejectionDocumentFieldset) return;
+  rejectionDocumentOptions.textContent = '';
+  var documents = scheme ? schemeDocuments(scheme) : [];
+  rejectionDocumentFieldset.hidden = !documents.length;
+  documents.forEach(function(doc, index) {
+    var label = document.createElement('label');
+    label.className = 'rejection-document-option';
+    var checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.className = 'rejection-document-check';
+    checkbox.value = String(index);
+    checkbox.checked = Array.isArray(selectedDocuments) &&
+      (selectedDocuments.indexOf(index) !== -1 || selectedDocuments.indexOf(doc) !== -1);
+    var text = document.createElement('span');
+    text.textContent = doc;
+    label.appendChild(checkbox);
+    label.appendChild(text);
+    rejectionDocumentOptions.appendChild(label);
+  });
+}
+
+function populateRejectionSchemeOptions() {
+  if (!rejectionSchemeSelect || !schemes.length) return;
+  var selectedId = rejectionSchemeSelect.value;
+  var selectedDocuments = getSelectedRejectionDocuments();
+  rejectionSchemeSelect.textContent = '';
+  var placeholder = document.createElement('option');
+  placeholder.value = '';
+  placeholder.disabled = true;
+  placeholder.selected = true;
+  placeholder.textContent = uiText('rejection.schemePlaceholder', 'Choose a scholarship');
+  rejectionSchemeSelect.appendChild(placeholder);
+
+  schemes.forEach(function(scheme) {
+    if (scheme.programType !== 'scholarship' || !scheme.audience || scheme.audience.indexOf('students') === -1) return;
+    var option = document.createElement('option');
+    option.value = String(scheme.id);
+    option.textContent = schemeText(scheme, 'name');
+    rejectionSchemeSelect.appendChild(option);
+  });
+  var analyzeButton = document.getElementById('rejection-analyze-button');
+  if (analyzeButton) analyzeButton.disabled = rejectionSchemeSelect.children.length < 2;
+  var selectedScheme = findSchemeById(Number(selectedId));
+  if (selectedScheme && selectedScheme.programType === 'scholarship') {
+    rejectionSchemeSelect.value = String(selectedScheme.id);
+    renderRejectionDocumentOptions(selectedScheme, selectedDocuments);
+  } else {
+    rejectionSchemeSelect.value = '';
+    renderRejectionDocumentOptions(null, []);
+  }
+}
+
+function rejectionTextContains(text, terms) {
+  return terms.some(function(term) {
+    return text.indexOf(term) !== -1;
+  });
+}
+
+function rejectionReasonMentionsDocument(doc, reason) {
+  var normalizedDoc = String(doc || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+  if (!normalizedDoc || !reason) return false;
+  if (reason.indexOf(normalizedDoc) !== -1) return true;
+
+  var aliases = [
+    { document: /aadhaar|aadhar/, reason: /aadhaar|aadhar|uidai/ },
+    { document: /marksheet/, reason: /marksheets?|mark sheets?|academic record/ },
+    { document: /income certificate/, reason: /income (certificate|proof)|certificate of income/ },
+    { document: /caste certificate/, reason: /caste certificate|caste proof/ },
+    { document: /tribal certificate/, reason: /tribal certificate|tribe certificate/ },
+    { document: /fee receipt/, reason: /fee receipt|fee proof/ },
+    { document: /admission/, reason: /admission (letter|proof|record)?/ },
+    { document: /bank/, reason: /bank (account|details|proof)?/ },
+    { document: /school id/, reason: /school id|student id/ }
+  ];
+  if (aliases.some(function(alias) {
+    return alias.document.test(normalizedDoc) && alias.reason.test(reason);
+  })) return true;
+  return /certificate/.test(normalizedDoc) && /certificate/.test(reason) &&
+    rejectionTextContains(reason, ['missing', 'invalid', 'expired', 'unreadable', 'wrong', 'unclear']);
+}
+
+function buildRejectionAnalysis(scheme, reason, flaggedDocuments, profile) {
+  var reasonText = String(reason || '').trim().toLowerCase();
+  var reportedDocuments = Array.isArray(flaggedDocuments) ? flaggedDocuments : [];
+  var reasonTypes = [
+    {
+      key: 'eligibility',
+      terms: ['eligib', 'criteria', 'qualification', 'income', 'age', 'category', 'caste', 'gender', 'course', 'marks', 'percentage', 'state', 'domicile'],
+      fallback: 'A listed eligibility condition or a scheme-specific requirement may not have been met.'
+    },
+    {
+      key: 'documents',
+      terms: ['document', 'certificate', 'proof', 'upload', 'file', 'missing', 'invalid', 'expired', 'unreadable', 'aadhaar', 'aadhar', 'bank', 'marksheet', 'mark sheet', 'receipt', 'admission'],
+      fallback: 'A required document may be missing, expired, unreadable, inconsistent, or in an unsupported format.'
+    },
+    {
+      key: 'deadline',
+      terms: ['deadline', 'late', 'last date', 'closing date', 'application window', 'after due', 'closed'],
+      fallback: 'The application or a correction may have been submitted outside the official window.'
+    },
+    {
+      key: 'processing',
+      terms: ['incomplete', 'form', 'application', 'signature', 'verification', 'mismatch', 'incorrect', 'duplicate', 'institution'],
+      fallback: 'A form field, signature, institution verification, or required correction may be incomplete.'
+    }
+  ];
+  var possibleReasons = reasonTypes.filter(function(type) {
+    return rejectionTextContains(reasonText, type.terms) ||
+      (type.key === 'documents' && reportedDocuments.length > 0);
+  });
+  if (!possibleReasons.length) possibleReasons = reasonTypes;
+
+  var sourceDocuments = scheme.documents || [];
+  var documents = schemeDocuments(scheme).map(function(doc, index) {
+    var mentioned = rejectionReasonMentionsDocument(sourceDocuments[index] || doc, reasonText);
+    var reported = reportedDocuments.indexOf(index) !== -1 ||
+      reportedDocuments.indexOf(String(index)) !== -1 ||
+      reportedDocuments.indexOf(doc) !== -1;
+    return { name: doc, mentioned: mentioned, reported: reported, needsReview: mentioned || reported };
+  });
+  var identifiedDocuments = documents.filter(function(doc) { return doc.needsReview; });
+  var alternatives = DashboardHelpers.getRelatedScholarships(schemes, scheme, 6, profile, new Date())
+    .filter(function(item) { return !item.isClosed; })
+    .slice(0, 3);
+
+  return {
+    possibleReasons: possibleReasons,
+    documents: documents,
+    identifiedDocuments: identifiedDocuments,
+    correctiveActions: [
+      'eligibility',
+      identifiedDocuments.length ? 'documentsIdentified' : 'documentsGeneral',
+      'processing'
+    ],
+    alternatives: alternatives
+  };
+}
+
+function renderRejectionAnalysis(scheme, reason, flaggedDocuments) {
+  if (!rejectionAnalysisResults) return;
+  var analysis = buildRejectionAnalysis(scheme, reason, flaggedDocuments, studentProfile);
+  rejectionAnalysisResults.textContent = '';
+  rejectionAnalysisResults.hidden = false;
+  addTextElement(
+    rejectionAnalysisResults,
+    'p',
+    'rejection-analysis-disclaimer',
+    uiText(
+      'rejection.disclaimer',
+      'Possible explanations only—not confirmed rejection reasons. Suggestions use keywords in your note and the selected scheme’s listed details; the text entered is not independently verified. The authority’s notice and records are the source of truth.'
+    )
+  );
+  var reportedReason = document.createElement('section');
+  addTextElement(reportedReason, 'h3', '', uiText('rejection.reportedHeading', 'Reason you entered'));
+  addTextElement(reportedReason, 'p', 'rejection-reported-reason', reason);
+  rejectionAnalysisResults.appendChild(reportedReason);
+
+  var possibleSection = document.createElement('section');
+  addTextElement(possibleSection, 'h3', '', uiText('rejection.possibleHeading', 'Possible explanations to check'));
+  var reasonsList = document.createElement('ul');
+  analysis.possibleReasons.forEach(function(item) {
+    addTextElement(reasonsList, 'li', '', uiText('rejection.reason.' + item.key, item.fallback));
+  });
+  possibleSection.appendChild(reasonsList);
+  if (scheme.eligibility && scheme.eligibility.note) {
+    addTextElement(
+      possibleSection,
+      'p',
+      'rejection-scheme-note',
+      uiText('rejection.schemeNote', 'The listing includes this additional condition; verify it in the current official rules:') +
+        ' ' + scheme.eligibility.note
+    );
+  }
+  rejectionAnalysisResults.appendChild(possibleSection);
+
+  var documentSection = document.createElement('section');
+  addTextElement(documentSection, 'h3', '', uiText('rejection.documentsHeading', 'Documents to review'));
+  addTextElement(
+    documentSection,
+    'p',
+    'rejection-document-note',
+    analysis.identifiedDocuments.length
+      ? uiText('rejection.documentsFlagged', 'These items were named in your reason or selected from the notice; that does not confirm they caused the rejection.')
+      : uiText('rejection.documentsGeneral', 'No specific document was identified. Compare every listed requirement with the notice and your submitted files.')
+  );
+  var documentsList = document.createElement('ul');
+  analysis.documents.forEach(function(item) {
+    addTextElement(
+      documentsList,
+      'li',
+      item.needsReview ? 'rejection-document-identified' : '',
+      item.name + ' — ' + uiText(
+        item.needsReview ? 'rejection.documentFlagged' : 'rejection.documentCheck',
+        item.needsReview ? 'Mentioned or selected for review' : 'Verify against the official checklist'
+      )
+    );
+  });
+  documentSection.appendChild(documentsList);
+  rejectionAnalysisResults.appendChild(documentSection);
+
+  var actionsSection = document.createElement('section');
+  addTextElement(actionsSection, 'h3', '', uiText('rejection.actionsHeading', 'Corrective actions to consider'));
+  var actionsList = document.createElement('ul');
+  analysis.correctiveActions.forEach(function(action) {
+    addTextElement(actionsList, 'li', '', uiText('rejection.action.' + action, 'Review the official rejection notice and contact the scheme helpdesk for clarification.'));
+  });
+  actionsList.appendChild(document.createElement('li')).textContent = uiText(
+    'rejection.action.contact',
+    'Use the official portal or institution helpdesk to ask about correction, appeal, or reapplication steps and their deadlines.'
+  );
+  actionsSection.appendChild(actionsList);
+  rejectionAnalysisResults.appendChild(actionsSection);
+
+  var alternativesSection = document.createElement('section');
+  addTextElement(alternativesSection, 'h3', '', uiText('rejection.alternativesHeading', 'Alternative scholarships to explore'));
+  addTextElement(
+    alternativesSection,
+    'p',
+    'rejection-alternative-note',
+    uiText(
+      'rejection.alternativeDisclaimer',
+      'Suggestions are related to this scholarship and ranked using your current profile when available. They are not eligibility confirmations.'
+    )
+  );
+  if (!analysis.alternatives.length) {
+    addTextElement(
+      alternativesSection,
+      'p',
+      'rejection-alternatives-empty',
+      uiText('rejection.alternativesEmpty', 'No closely related open scholarships were found in the current list. Use search and verify other official opportunities.')
+    );
+  }
+  analysis.alternatives.forEach(function(item) {
+    var card = document.createElement('article');
+    card.className = 'rejection-alternative-card';
+    addTextElement(card, 'h4', '', schemeText(item.scheme, 'name'));
+    addTextElement(card, 'p', '', schemeText(item.scheme, 'benefit'));
+    addTextElement(
+      card,
+      'p',
+      'rejection-alternative-fit',
+      item.matchesProfile
+        ? uiText('rejection.alternativeProfileMatch', 'Matches selected profile checks only; confirm all official conditions.')
+        : uiText('rejection.alternativeReview', 'Review the full eligibility requirements and application status.')
+    );
+    var actions = document.createElement('div');
+    actions.className = 'mini-scheme-actions';
+    var detailsButton = addTextElement(actions, 'button', 'mini-link-btn', uiText('card.details', 'View Details'));
+    detailsButton.type = 'button';
+    detailsButton.addEventListener('click', function() { openModal(item.scheme.id); });
+    addSafeExternalLink(actions, item.scheme.link, uiText('rejection.alternativePortal', 'Open official portal'));
+    card.appendChild(actions);
+    alternativesSection.appendChild(card);
+  });
+  rejectionAnalysisResults.appendChild(alternativesSection);
+}
+
 function addTextElement(parent, tagName, className, text) {
   var element = document.createElement(tagName);
   if (className) element.className = className;
+  if (className === 'panel-empty') element.setAttribute('role', 'status');
   element.textContent = text;
   parent.appendChild(element);
   return element;
@@ -436,6 +796,8 @@ function setDataStatus(key) {
     cached: ['data.cached', 'Loaded saved information. It may be outdated.']
   };
   dataStatus.textContent = key ? uiText(messages[key][0], messages[key][1]) : '';
+  dataStatus.setAttribute('role', key === 'loadError' ? 'alert' : 'status');
+  dataStatus.setAttribute('aria-live', key === 'loadError' ? 'assertive' : 'polite');
   updateNetworkStatus();
 }
 
@@ -557,6 +919,7 @@ function translatedFallbackNotice(scheme) {
 
 function applyLanguage(language) {
   currentLanguage = language;
+  renderBookmarkStatus();
   document.documentElement.lang = language === 'kn' ? 'kn' : 'en';
   document.title = uiText('document.title', 'Scholarship & Scheme Eligibility Checker');
 
@@ -573,6 +936,18 @@ function applyLanguage(language) {
       element.value = englishText;
     }
     element.textContent = uiText(key, englishText);
+  }
+
+  var titleElements = document.querySelectorAll('[data-i18n-title]');
+  for (var titleIndex = 0; titleIndex < titleElements.length; titleIndex++) {
+    var titleElement = titleElements[titleIndex];
+    var titleKey = titleElement.getAttribute('data-i18n-title');
+    var englishTitle = titleElement.getAttribute('data-english-title');
+    if (englishTitle === null) {
+      englishTitle = titleElement.getAttribute('title');
+      titleElement.setAttribute('data-english-title', englishTitle);
+    }
+    titleElement.setAttribute('title', uiText(titleKey, englishTitle));
   }
 
   var placeholderElements = document.querySelectorAll('[data-i18n-placeholder]');
@@ -605,6 +980,7 @@ function applyLanguage(language) {
   }
 
   populateDiscoveryProviders();
+  populateRejectionSchemeOptions();
 
   for (var buttonIndex = 0; buttonIndex < languageButtons.length; buttonIndex++) {
     var active = languageButtons[buttonIndex].getAttribute('data-language') === language;
@@ -624,6 +1000,16 @@ function applyLanguage(language) {
   }
 
   if (openSchemeId !== null) openModal(openSchemeId, true);
+  if (lastRejectionSubmission) {
+    var rejectionScheme = findSchemeById(lastRejectionSubmission.schemeId);
+    if (rejectionScheme) {
+      renderRejectionAnalysis(
+        rejectionScheme,
+        lastRejectionSubmission.reason,
+        lastRejectionSubmission.flaggedDocuments
+      );
+    }
+  }
 }
 
 function selectLanguage(language) {
@@ -686,6 +1072,7 @@ fetch('data/schemes.json')
     schemesLoaded = true;
     submitButton.disabled = false;
     populateDiscoveryProviders();
+    populateRejectionSchemeOptions();
     setDataStatus(cachedResponseSeen ? 'cached' : '');
     renderDashboard();
     loadOfficialListings();
@@ -728,18 +1115,23 @@ form.addEventListener('submit', function(e) {
   });
 
   resultsSection.style.display = 'block';
+  updateBreadcrumbs(null);
   loadOfficialListings().then(function() {
     renderOfficialListings();
     renderDashboard();
   });
-  resultsSection.scrollIntoView({ behavior: 'smooth' });
+  resultsSection.focus();
+  resultsSection.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
 
   // reset filter
   var pills = document.querySelectorAll('.filter-btn');
   for (var i = 0; i < pills.length; i++) {
     pills[i].classList.remove('active');
+    pills[i].setAttribute('aria-pressed', 'false');
   }
-  document.querySelector('[data-filter="All"]').classList.add('active');
+  var allFilter = document.querySelector('[data-filter="All"]');
+  allFilter.classList.add('active');
+  allFilter.setAttribute('aria-pressed', 'true');
 });
 
 form.addEventListener('reset', function() {
@@ -751,16 +1143,60 @@ form.addEventListener('reset', function() {
       return entry && entry.type !== 'profile';
     });
     resultsSection.style.display = 'none';
+    updateBreadcrumbs(null);
     resultsList.textContent = '';
     resultsSummary.textContent = '';
     noResults.style.display = 'none';
     if (modalBg) closeModal();
     for (var index = 0; index < filterBtns.length; index++) {
-      filterBtns[index].classList.toggle('active', filterBtns[index].getAttribute('data-filter') === 'All');
+      var isAllFilter = filterBtns[index].getAttribute('data-filter') === 'All';
+      filterBtns[index].classList.toggle('active', isAllFilter);
+      filterBtns[index].setAttribute('aria-pressed', isAllFilter ? 'true' : 'false');
     }
     renderDashboard();
   }, 0);
 });
+
+if (rejectionSchemeSelect) {
+  rejectionSchemeSelect.addEventListener('change', function() {
+    var scheme = findSchemeById(Number(rejectionSchemeSelect.value));
+    renderRejectionDocumentOptions(scheme, []);
+    lastRejectionSubmission = null;
+    rejectionAnalysisResults.textContent = '';
+    rejectionAnalysisResults.hidden = true;
+  });
+}
+
+if (rejectionForm) {
+  rejectionForm.addEventListener('submit', function(event) {
+    event.preventDefault();
+    var scheme = findSchemeById(Number(rejectionSchemeSelect.value));
+    var reason = document.getElementById('rejection-reason').value.trim();
+    if (!scheme || !reason) {
+      rejectionAnalysisResults.hidden = false;
+      rejectionAnalysisResults.textContent = uiText(
+        'rejection.formIncomplete',
+        'Choose a scholarship and enter the rejection reason from your notice.'
+      );
+      return;
+    }
+    lastRejectionSubmission = {
+      schemeId: scheme.id,
+      reason: reason,
+      flaggedDocuments: getSelectedRejectionDocuments()
+    };
+    renderRejectionAnalysis(scheme, reason, lastRejectionSubmission.flaggedDocuments);
+  });
+
+  rejectionForm.addEventListener('reset', function() {
+    lastRejectionSubmission = null;
+    window.setTimeout(function() {
+      renderRejectionDocumentOptions(null, []);
+      rejectionAnalysisResults.textContent = '';
+      rejectionAnalysisResults.hidden = true;
+    }, 0);
+  });
+}
 
 function formatDeadlineDaysLeft(daysLeft) {
   if (daysLeft === 0) return uiText('dashboard.deadlines.today', 'Closes today');
@@ -797,8 +1233,8 @@ function createBookmarkButton(schemeId) {
   btn.className = 'bookmark-btn' + (saved ? ' bookmarked' : '');
   btn.setAttribute('aria-pressed', saved ? 'true' : 'false');
   btn.textContent = saved
-    ? uiText('card.bookmarked', '★ Bookmarked')
-    : uiText('card.bookmark', '☆ Bookmark');
+    ? uiText('card.bookmarked', 'Bookmarked')
+    : uiText('card.bookmark', 'Bookmark');
   btn.addEventListener('click', function() {
     toggleBookmark(schemeId);
   });
@@ -1392,7 +1828,7 @@ function renderBookmarksPanel(validBookmarks) {
       container,
       'p',
       'panel-empty',
-      uiText('dashboard.bookmarks.empty', 'No scholarships bookmarked yet. Click ☆ Bookmark on any scheme to save it here.')
+      uiText('dashboard.bookmarks.empty', 'No scholarships bookmarked yet. Use the Bookmark button on any scheme to save it here.')
     );
     return;
   }
@@ -1525,7 +1961,7 @@ function renderSearchResults(query) {
       .replace('{total}', String(results.length + officialResults.length))
       .replace('{schemes}', String(results.length))
       .replace('{official}', String(officialResults.length))
-  );
+  ).setAttribute('role', 'status');
 
   if (!results.length && !officialResults.length) {
     addTextElement(
@@ -1649,7 +2085,14 @@ function showResults(list) {
   ).replace('{count}', list.length);
 
   resultsList.innerHTML = '';
+  var exportButton = document.getElementById('download-matches-pdf');
+  if (exportButton) exportButton.disabled = list.length === 0;
   noResults.style.display = list.length === 0 ? 'block' : 'none';
+  if (!list.length) {
+    noResults.textContent = matchedSchemes.length
+      ? uiText('results.filterNone', 'No results in this filter. Choose another filter to see more matches.')
+      : uiText('results.profileNone', 'No scholarships or schemes match the current profile. Review your details and confirm eligibility on official portals.');
+  }
 
   for (var i = 0; i < list.length; i++) {
     var match = list[i];
@@ -1690,7 +2133,9 @@ function showResults(list) {
         ? '<p class="card-ministry">' + DashboardHelpers.escapeHtml(uiText('scheme.checkedOn', 'Source checked:')) + ' ' + DashboardHelpers.escapeHtml(s.verifiedOn) + '</p>'
         : '') +
       '<div class="card-benefit">💰 ' + DashboardHelpers.escapeHtml(schemeText(s, 'benefit')) + '</div><br>' +
-      '<p class="match-note"><strong>' + DashboardHelpers.escapeHtml(uiText('match.possible', 'Possible match—not an eligibility confirmation.')) + '</strong> ' +
+      '<p class="match-note"><strong class="term-tooltip" tabindex="0" title="' +
+        DashboardHelpers.escapeHtml(uiText('help.tooltip.match', 'A possible match is not an eligibility confirmation.')) + '">' +
+        DashboardHelpers.escapeHtml(uiText('match.possible', 'Possible match—not an eligibility confirmation.')) + '</strong> ' +
         DashboardHelpers.escapeHtml(uiText('match.basedOn', 'Based on checked fields:')) + ' ' + DashboardHelpers.escapeHtml(matchedCriteria) + '.</p>' +
       (additionalRequirements
         ? '<p class="match-caution"><strong>' + DashboardHelpers.escapeHtml(uiText('match.additional', 'Other conditions not checked automatically:')) +
@@ -2161,8 +2606,10 @@ for (var i = 0; i < filterBtns.length; i++) {
   filterBtns[i].addEventListener('click', function() {
     for (var j = 0; j < filterBtns.length; j++) {
       filterBtns[j].classList.remove('active');
+      filterBtns[j].setAttribute('aria-pressed', 'false');
     }
     this.classList.add('active');
+    this.setAttribute('aria-pressed', 'true');
 
     var f = this.getAttribute('data-filter');
     if (f === 'All') {
@@ -2286,9 +2733,23 @@ function openModal(id, skipHistory) {
     ? uiText('modal.deadlineVerified', 'Deadline found in the official listing feed.')
     : uiText('modal.deadlineUnverified', 'Deadline not verified against the official listing; confirm it before applying.');
   var deadlineInfo = DashboardHelpers.getDeadlineInfo(scheme.applicationDeadline, new Date());
+  var backToResultsHtml = resultsSection.style.display !== 'none'
+    ? '<button type="button" id="modal-back-to-results" class="secondary-action-btn">' +
+      DashboardHelpers.escapeHtml(uiText('navigation.backToResults', 'Back to matching results')) + '</button>'
+    : '';
 
   modalBody.innerHTML =
     '<h2 id="modal-title">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'name')) + '</h2>' +
+    '<div class="sharing-actions screen-only">' +
+      backToResultsHtml +
+      '<button type="button" id="print-scheme-details" class="secondary-action-btn">' +
+        DashboardHelpers.escapeHtml(uiText('sharing.printDetails', 'Print scholarship details')) + '</button>' +
+      '<button type="button" id="download-document-checklist" class="secondary-action-btn">' +
+        DashboardHelpers.escapeHtml(uiText('sharing.downloadChecklist', 'Download document checklist')) + '</button>' +
+      '<button type="button" id="copy-application-link" class="secondary-action-btn">' +
+        DashboardHelpers.escapeHtml(uiText('sharing.copyApplicationLink', 'Copy official application link')) + '</button>' +
+      '<p id="scheme-sharing-status" class="sharing-status" role="status" aria-live="polite"></p>' +
+    '</div>' +
     officialSchemeName(scheme) +
     '<p class="card-ministry"><strong>' + DashboardHelpers.escapeHtml(uiText('modal.provider', 'Provider')) + ':</strong> ' +
       DashboardHelpers.escapeHtml(provider) + ' · <strong>' +
@@ -2372,14 +2833,175 @@ function openModal(id, skipHistory) {
   renderModalDocumentChecklist(scheme, documents);
   renderModalDocumentGlossary(documents);
   renderRelatedScholarships(scheme, modalBody);
+  if (backToResultsHtml) {
+    document.getElementById('modal-back-to-results').addEventListener('click', function() {
+      closeModal();
+      resultsSection.scrollIntoView({ behavior: 'smooth' });
+      resultsSection.focus();
+    });
+  }
+  document.getElementById('print-scheme-details').addEventListener('click', function() {
+    requestPrint('modal', document.getElementById('scheme-sharing-status'));
+  });
+  document.getElementById('download-document-checklist').addEventListener('click', function() {
+    downloadTextFile(
+      'document-checklist-' + scheme.id + '-' + new Date().toISOString().slice(0, 10) + '.txt',
+      formatDocumentChecklist(scheme, documents),
+      document.getElementById('scheme-sharing-status')
+    );
+  });
+  document.getElementById('copy-application-link').addEventListener('click', function() {
+    copyOfficialApplicationLink(scheme.link, document.getElementById('scheme-sharing-status'));
+  });
   var modalMetaActions = document.getElementById('modal-meta-actions');
   var modalDeadlinePill = createDeadlinePill(deadlineInfo);
   if (modalDeadlinePill) modalMetaActions.appendChild(modalDeadlinePill);
   appendCompareButton(modalMetaActions, scheme.id);
   modalMetaActions.appendChild(createBookmarkButton(scheme.id));
 
+  updateBreadcrumbs(scheme);
   modalBg.style.display = 'flex';
+  ['page-top', 'main-content', 'site-footer'].forEach(function(elementId) {
+    var backgroundElement = document.getElementById(elementId);
+    if (backgroundElement) {
+      backgroundElement.setAttribute('aria-hidden', 'true');
+      backgroundElement.setAttribute('inert', '');
+    }
+  });
   if (!skipHistory) modalCloseBtn.focus();
+}
+
+function formatDocumentChecklist(scheme, documents) {
+  var lines = [
+    schemeText(scheme, 'name'),
+    uiText('sharing.checklistTitle', 'Personalized document checklist'),
+    ''
+  ];
+  var schemeState = documentChecklistState[scheme.id] || {};
+  documents.forEach(function(doc, index) {
+    var state = schemeState[index];
+    if (typeof state === 'boolean') state = { ready: state, expiryDate: '' };
+    state = state || {};
+    var readiness = state.ready === true
+      ? uiText('documents.state.ready', 'Ready')
+      : uiText('documents.state.pending', 'Pending');
+    lines.push('[' + (state.ready === true ? 'x' : ' ') + '] ' + doc + ' — ' + readiness);
+    if (/certificate/i.test(doc) && state.expiryDate) {
+      lines.push('    ' + uiText('documents.expiryDate', 'Expiry date (optional):') + ' ' + state.expiryDate);
+    }
+  });
+  lines.push(
+    '',
+    uiText('sharing.checklistDisclaimer', 'Confirm current document requirements with the official scholarship portal.'),
+    scheme.link
+  );
+  return lines.join('\r\n');
+}
+
+function requestPrint(target, status) {
+  if (typeof window.print !== 'function' || !document.body) {
+    if (status) status.textContent = uiText('sharing.printUnavailable', 'Printing is not supported in this browser.');
+    return false;
+  }
+  if (target !== 'results' && target !== 'modal' && target !== 'comparison') {
+    throw new Error('Unsupported print target: ' + target);
+  }
+  document.body.setAttribute('data-print-target', target);
+  if (status) {
+    status.textContent = target === 'results' || target === 'comparison'
+      ? uiText('sharing.pdfInstructions', 'In the print dialog, choose Save as PDF to download this report.')
+      : uiText('sharing.printInstructions', 'Use the print dialog to print or save these details as PDF.');
+  }
+  try {
+    window.print();
+  } catch (error) {
+    document.body.removeAttribute('data-print-target');
+    console.error('Could not open the print dialog:', error);
+    if (status) status.textContent = uiText('sharing.printError', 'The print dialog could not be opened.');
+    return false;
+  }
+  return true;
+}
+
+function downloadTextFile(filename, text, status) {
+  if (typeof Blob === 'undefined' || typeof URL === 'undefined' ||
+      typeof URL.createObjectURL !== 'function' || !document.body) {
+    if (status) status.textContent = uiText('sharing.downloadUnavailable', 'File download is not supported in this browser.');
+    return false;
+  }
+  var downloadUrl = null;
+  var downloadLink = null;
+  var appended = false;
+  try {
+    var blob = new Blob(['\uFEFF', text], { type: 'text/plain;charset=utf-8' });
+    downloadUrl = URL.createObjectURL(blob);
+    downloadLink = document.createElement('a');
+    downloadLink.href = downloadUrl;
+    downloadLink.download = filename;
+    document.body.appendChild(downloadLink);
+    appended = true;
+    downloadLink.click();
+  } catch (error) {
+    console.error('Could not download the document checklist:', error);
+    if (status) status.textContent = uiText('sharing.downloadFailed', 'The document checklist could not be downloaded.');
+    return false;
+  } finally {
+    if (appended) document.body.removeChild(downloadLink);
+    if (downloadUrl && typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(downloadUrl);
+  }
+  if (status) status.textContent = uiText('sharing.checklistDownloaded', 'Document checklist downloaded.');
+  return true;
+}
+
+function copyOfficialApplicationLink(url, status) {
+  var portalUrl = parseApplicationTrackerPortal(String(url || ''));
+  if (!portalUrl) {
+    if (status) status.textContent = uiText('sharing.invalidApplicationLink', 'This listing does not have a valid HTTPS application link to copy.');
+    return Promise.resolve(false);
+  }
+  if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+    var copyPromise;
+    try {
+      copyPromise = navigator.clipboard.writeText(portalUrl);
+    } catch (error) {
+      console.error('Could not copy the official application link:', error);
+      if (status) status.textContent = uiText('sharing.copyFailed', 'The link could not be copied. Open the official portal link instead.');
+      return Promise.resolve(false);
+    }
+    return Promise.resolve(copyPromise).then(function() {
+      if (status) status.textContent = uiText('sharing.linkCopied', 'Official application link copied.');
+      return true;
+    }).catch(function(error) {
+      console.error('Could not copy the official application link:', error);
+      if (status) status.textContent = uiText('sharing.copyFailed', 'The link could not be copied. Open the official portal link instead.');
+      return false;
+    });
+  }
+  if (document.body && typeof document.execCommand === 'function') {
+    var input = document.createElement('textarea');
+    input.value = portalUrl;
+    input.setAttribute('readonly', 'readonly');
+    input.style.position = 'fixed';
+    input.style.left = '-9999px';
+    var copied = false;
+    var appended = false;
+    try {
+      document.body.appendChild(input);
+      appended = true;
+      input.select();
+      copied = document.execCommand('copy');
+    } catch (error) {
+      console.error('Could not copy the official application link:', error);
+    } finally {
+      if (appended) document.body.removeChild(input);
+    }
+    if (copied) {
+      if (status) status.textContent = uiText('sharing.linkCopied', 'Official application link copied.');
+      return Promise.resolve(true);
+    }
+  }
+  if (status) status.textContent = uiText('sharing.copyFailed', 'The link could not be copied. Open the official portal link instead.');
+  return Promise.resolve(false);
 }
 
 document.getElementById('dashboard-profile-cta').addEventListener('click', function() {
@@ -2394,6 +3016,18 @@ document.getElementById('dashboard-profile-cta').addEventListener('click', funct
 document.getElementById('clear-comparison').addEventListener('click', function() {
   comparedSchemeIds = [];
   renderComparison();
+});
+
+document.getElementById('download-matches-pdf').addEventListener('click', function() {
+  requestPrint('results', document.getElementById('matches-export-status'));
+});
+
+document.getElementById('print-comparison').addEventListener('click', function() {
+  requestPrint('comparison', document.getElementById('comparison-export-status'));
+});
+
+window.addEventListener('afterprint', function() {
+  if (document.body) document.body.removeAttribute('data-print-target');
 });
 
 document.getElementById('deadline-month-previous').addEventListener('click', function() {
@@ -2563,13 +3197,38 @@ document.getElementById('clear-searched-btn').addEventListener('click', function
 
 function closeModal() {
   modalBg.style.display = 'none';
+  ['page-top', 'main-content', 'site-footer'].forEach(function(elementId) {
+    var backgroundElement = document.getElementById(elementId);
+    if (backgroundElement) {
+      backgroundElement.removeAttribute('aria-hidden');
+      backgroundElement.removeAttribute('inert');
+    }
+  });
   openSchemeId = null;
+  updateBreadcrumbs(null);
   if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
     lastFocusedElement.focus();
   }
 }
 
 modalCloseBtn.addEventListener('click', closeModal);
+
+var backToTopButton = document.getElementById('back-to-top');
+
+function updateBackToTopVisibility() {
+  var scrollPosition = window.pageYOffset || document.documentElement.scrollTop ||
+    (document.body && document.body.scrollTop) || 0;
+  if (backToTopButton) backToTopButton.hidden = scrollPosition < 450;
+}
+
+if (backToTopButton) {
+  backToTopButton.addEventListener('click', function() {
+    var pageTop = document.getElementById('page-top');
+  if (pageTop) pageTop.scrollIntoView({ behavior: prefersReducedMotion() ? 'auto' : 'smooth' });
+  });
+  window.addEventListener('scroll', updateBackToTopVisibility);
+  updateBackToTopVisibility();
+}
 
 modalBg.addEventListener('click', function(e) {
   if (e.target === modalBg) {
@@ -2585,7 +3244,9 @@ document.addEventListener('keydown', function(e) {
   }
   if (e.key !== 'Tab') return;
 
-  var focusable = modalBg.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  var focusable = modalBg.querySelectorAll(
+    'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), summary, [tabindex]:not([tabindex="-1"])'
+  );
   if (!focusable.length) {
     e.preventDefault();
     modalBg.querySelector('.modal-box').focus();
