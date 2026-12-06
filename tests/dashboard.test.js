@@ -102,6 +102,107 @@ test('getRecommendedScholarships prioritizes matching targeted scholarships and 
   }
 });
 
+test('recommendations offer the closest alternatives when no schemes match and rank closed ones last', () => {
+  const profile = {
+    age: 20,
+    gender: 'Female',
+    category: 'General',
+    education: 'UG',
+    income: 50000,
+    state: 'Karnataka',
+    disability: false
+  };
+  const baseScheme = {
+    programType: 'scholarship',
+    audience: ['students'],
+    coverage: { type: 'national', states: [] },
+    eligibility: {
+      maxIncome: 60000,
+      education: ['PG'],
+      gender: 'All',
+      categories: ['General'],
+      minAge: null,
+      maxAge: null,
+      disabilityOnly: false
+    }
+  };
+  const alternatives = [
+    Object.assign({}, baseScheme, { id: 201, name: 'Open postgraduate award', applicationDeadline: '2026-12-31' }),
+    Object.assign({}, baseScheme, {
+      id: 202,
+      name: 'Closed award',
+      applicationDeadline: '2026-11-15',
+      eligibility: Object.assign({}, baseScheme.eligibility, { gender: 'Male' })
+    }),
+    Object.assign({}, baseScheme, {
+      id: 203,
+      name: 'Matching education loan',
+      programType: 'education-loan',
+      eligibility: Object.assign({}, baseScheme.eligibility, { education: ['UG'] })
+    })
+  ];
+
+  const recommendations = helpers.getRecommendedScholarships(alternatives, profile, new Date(2026, 11, 6), 4);
+  assert.deepEqual(recommendations.map((item) => item.scheme.id), [201, 202]);
+  assert.equal(recommendations[0].reasonKey, 'alternative');
+  assert.deepEqual(recommendations[0].restrictions, ['education level']);
+  assert.equal(recommendations[1].isClosed, true);
+  assert.equal(recommendations[1].deadlineInfo.isUpcoming, false);
+});
+
+test('related scholarship recommendations prioritize profile fit and similar benefits', () => {
+  const profile = {
+    age: 20,
+    gender: 'Female',
+    category: 'General',
+    education: 'UG',
+    income: 50000,
+    state: 'Karnataka',
+    disability: false
+  };
+  const base = {
+    programType: 'scholarship',
+    audience: ['students'],
+    coverage: { type: 'national', states: [] },
+    category: 'Education',
+    fundingCriteria: ['merit-based'],
+    benefitRange: { min: 10000, max: 20000 },
+    eligibility: {
+      maxIncome: 100000,
+      education: ['UG'],
+      gender: 'All',
+      categories: ['General'],
+      minAge: null,
+      maxAge: null,
+      disabilityOnly: false
+    }
+  };
+  const selected = Object.assign({}, base, { id: 301 });
+  const related = [
+    Object.assign({}, base, { id: 302, benefitRange: { min: 12000, max: 15000 }, applicationDeadline: '2026-12-31' }),
+    Object.assign({}, base, {
+      id: 303,
+      benefitRange: { min: 12000, max: 15000 },
+      applicationDeadline: '2026-11-15',
+      eligibility: Object.assign({}, base.eligibility, { gender: 'Male' })
+    })
+  ];
+
+  const recommendations = helpers.getRelatedScholarships(
+    [selected].concat(related),
+    selected,
+    3,
+    profile,
+    new Date(2026, 11, 6)
+  );
+  assert.deepEqual(recommendations.map((item) => item.scheme.id), [302, 303]);
+  assert.equal(recommendations[0].matchesProfile, true);
+  assert.equal(recommendations[0].benefitSimilarity, true);
+  assert.equal(recommendations[1].matchesProfile, false);
+  assert.deepEqual(recommendations[1].restrictions, ['gender requirement']);
+  assert.equal(recommendations[1].isClosed, true);
+});
+
 test('searchSchemes matches multi-word queries across fields', () => {
   const byName = helpers.searchSchemes(schemes, 'pragati girls');
   assert.equal(byName.length, 1);
@@ -237,6 +338,7 @@ test('toggleBookmarkList, recordViewedList, and recordSearchList maintain dedupl
 
 test('app.js end-to-end dashboard flows preserve privacy reset and Kannada translations', async () => {
   const elementsById = new Map();
+  const allElements = [];
 
   function makeElement(tagName, id) {
     const attrs = {};
@@ -312,6 +414,7 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
         for (const fn of listeners[type] || []) fn.call(el, evt);
       }
     };
+    allElements.push(el);
     return el;
   }
 
@@ -377,6 +480,7 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
         if (sel === '.language-btn') return [langEn, langKn];
         if (sel === '.filter-btn') return [filterAll];
         if (sel === '.discovery-category-btn') return discoveryCategoryButtons;
+        if (sel === '.compare-btn') return allElements.filter((element) => element.classList.contains('compare-btn'));
         return [];
       }
     },
@@ -441,13 +545,27 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   assert.equal(discoveryCategoryButtons[3].getAttribute('aria-pressed'), 'true');
   assert.ok(getOrCreateById('search-results-container').children.length > 1);
 
-  // 6. Switch to Kannada -> translates dashboard & modal
+  // 6. Compare schemes and verify important differences are highlighted.
+  const compareButton = sandbox.createCompareButton(4);
+  compareButton.dispatch('click');
+  sandbox.toggleComparison(5);
+  assert.equal(compareButton.getAttribute('aria-pressed'), 'true');
+  assert.match(getOrCreateById('comparison-status').textContent, /2 scholarships/);
+  const comparisonTable = getOrCreateById('comparison-results').children[0];
+  assert.equal(comparisonTable.children[0].children[0].children.length, 3);
+  assert.equal(comparisonTable.children[1].children.length, 5);
+  assert.equal(comparisonTable.children[1].children[0].children[1].className, 'comparison-difference');
+  sandbox.toggleComparison(4);
+  assert.equal(compareButton.getAttribute('aria-pressed'), 'false');
+  assert.equal(getOrCreateById('comparison-results').children.length, 0);
+
+  // 7. Switch to Kannada -> translates dashboard & modal
   sandbox.selectLanguage('kn');
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(sandbox.document.documentElement.lang, 'kn');
   assert.match(getOrCreateById('dashboard-active-profile').textContent, /ಸಕ್ರಿಯ ಪ್ರೊಫೈಲ್/);
 
-  // 7. Reset form ("Clear profile") -> clears profile matches and profile search entries
+  // 8. Reset form ("Clear profile") -> clears profile matches and profile search entries
   formEl.dispatch('reset');
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(getOrCreateById('stat-matching-count').textContent, '—');

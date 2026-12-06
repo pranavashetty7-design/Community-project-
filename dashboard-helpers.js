@@ -86,13 +86,80 @@
     };
   }
 
+  function getEligibilityRestrictions(scheme, profile) {
+    var restrictions = [];
+    var eligibility = scheme.eligibility || {};
+    if (
+      scheme.coverage &&
+      scheme.coverage.type === 'state' &&
+      Array.isArray(scheme.coverage.states) &&
+      scheme.coverage.states.indexOf(profile.state) === -1
+    ) restrictions.push('state coverage: ' + scheme.coverage.states.join(', '));
+    if (typeof eligibility.maxIncome === 'number' && profile.income > eligibility.maxIncome) restrictions.push('income limit');
+    if (eligibility.gender && eligibility.gender !== 'All' && profile.gender !== eligibility.gender) restrictions.push('gender requirement');
+    if (Array.isArray(eligibility.categories) && eligibility.categories.indexOf(profile.category) === -1) restrictions.push('category requirement');
+    if (Array.isArray(eligibility.education) && eligibility.education.indexOf(profile.education) === -1) restrictions.push('education level');
+    if (eligibility.disabilityOnly && !profile.disability) restrictions.push('disability requirement');
+    if (typeof eligibility.minAge === 'number' && profile.age < eligibility.minAge) restrictions.push('minimum age');
+    if (typeof eligibility.maxAge === 'number' && profile.age > eligibility.maxAge) restrictions.push('maximum age');
+    return restrictions;
+  }
+
+  // Returns scholarships that are close to a student's profile without claiming
+  // that they are eligible.  This makes the "no match" state useful while
+  // keeping hard requirements (such as gender or category) visible to users.
+  function getAlternativeScholarships(schemes, profile, referenceDate, limit) {
+    if (!Array.isArray(schemes) || !profile) return [];
+    var maxItems = typeof limit === 'number' && limit > 0 ? limit : 4;
+    var refDate = referenceDate || new Date();
+    var alternatives = [];
+
+    for (var i = 0; i < schemes.length; i++) {
+      var s = schemes[i];
+      if (
+        !s ||
+        !s.eligibility ||
+        s.programType !== 'scholarship' ||
+        !Array.isArray(s.audience) ||
+        s.audience.indexOf('students') === -1
+      ) continue;
+      var deadlineInfo = getDeadlineInfo(s.applicationDeadline, refDate);
+      var e = s.eligibility;
+      var restrictions = getEligibilityRestrictions(s, profile);
+      if (!restrictions.length) continue;
+
+      var score = 100 - restrictions.length * 20;
+      if (Array.isArray(e.education) && e.education.indexOf(profile.education) !== -1) score += 30;
+      if (typeof e.maxIncome === 'number' && profile.income <= e.maxIncome) score += 10;
+      if (deadlineInfo && deadlineInfo.isUpcoming) score += 15;
+      if (deadlineInfo && !deadlineInfo.isUpcoming) score -= 80;
+      alternatives.push({
+        scheme: s,
+        score: score,
+        reasonKey: 'alternative',
+        restrictions: restrictions,
+        deadlineInfo: deadlineInfo,
+        isClosed: Boolean(deadlineInfo && !deadlineInfo.isUpcoming)
+      });
+    }
+
+    alternatives.sort(function(a, b) {
+      if (a.isClosed !== b.isClosed) return a.isClosed ? 1 : -1;
+      if (b.score !== a.score) return b.score - a.score;
+      return a.scheme.id - b.scheme.id;
+    });
+    return alternatives.slice(0, maxItems);
+  }
+
   function getRecommendedScholarships(schemes, profile, referenceDate, limit) {
     if (!Array.isArray(schemes) || !schemes.length) return [];
     var maxItems = typeof limit === 'number' && limit > 0 ? limit : 4;
     var refDate = referenceDate || new Date();
 
     if (profile && typeof matcherCheckEligibility === 'function') {
-      var matches = matcherCheckEligibility(profile, schemes);
+      var matches = matcherCheckEligibility(profile, schemes).filter(function(match) {
+        return match.scheme && match.scheme.programType === 'scholarship';
+      });
       var scored = matches.map(function(match) {
         var s = match.scheme;
         var score = 0;
@@ -132,11 +199,16 @@
       });
 
       scored.sort(function(a, b) {
+        var aClosed = Boolean(a.deadlineInfo && !a.deadlineInfo.isUpcoming);
+        var bClosed = Boolean(b.deadlineInfo && !b.deadlineInfo.isUpcoming);
+        if (aClosed !== bClosed) return aClosed ? 1 : -1;
         if (b.score !== a.score) return b.score - a.score;
         return a.scheme.id - b.scheme.id;
       });
 
-      return scored.slice(0, maxItems);
+      // Exact matches always lead. If none are available, offer the least
+      // restrictive alternatives, with their unmet condition clearly stated.
+      return scored.length ? scored.slice(0, maxItems) : getAlternativeScholarships(schemes, profile, refDate, maxItems);
     }
 
     var fallback = [];
@@ -683,16 +755,20 @@
     return matches;
   }
 
-  function getRelatedScholarships(schemes, selectedScheme, limit) {
+  function getRelatedScholarships(schemes, selectedScheme, limit, profile, referenceDate) {
     if (!Array.isArray(schemes) || !selectedScheme) return [];
     var maxItems = typeof limit === 'number' && limit > 0 ? limit : 3;
+    var refDate = referenceDate || new Date();
     var selectedCriteria = getSchemeFundingCriteria(selectedScheme);
     var selectedEdu = (selectedScheme.eligibility && selectedScheme.eligibility.education) || [];
+    var selectedRange = selectedScheme.benefitRange;
     var scored = [];
 
     for (var i = 0; i < schemes.length; i++) {
       var candidate = schemes[i];
       if (!candidate || candidate.id === selectedScheme.id) continue;
+      if (selectedScheme.programType === 'scholarship' && candidate.programType !== 'scholarship') continue;
+      if (selectedScheme.programType === 'scholarship' && (!Array.isArray(candidate.audience) || candidate.audience.indexOf('students') === -1)) continue;
 
       var score = 0;
       if (candidate.category === selectedScheme.category) score += 35;
@@ -711,17 +787,48 @@
       }
       if (eduOverlap > 0) score += Math.min(12, eduOverlap * 4);
 
-      if (candidate.programType === 'scholarship') score += 5;
+      var benefitSimilarity = false;
+      var candidateRange = candidate.benefitRange;
+      if (
+        selectedRange &&
+        candidateRange &&
+        typeof selectedRange.min === 'number' &&
+        typeof selectedRange.max === 'number' &&
+        typeof candidateRange.min === 'number' &&
+        typeof candidateRange.max === 'number'
+      ) {
+        var rangesOverlap = candidateRange.min <= selectedRange.max && selectedRange.min <= candidateRange.max;
+        var selectedMidpoint = (selectedRange.min + selectedRange.max) / 2;
+        var candidateMidpoint = (candidateRange.min + candidateRange.max) / 2;
+        var relativeDifference = Math.abs(selectedMidpoint - candidateMidpoint) / Math.max(selectedMidpoint, candidateMidpoint, 1);
+        benefitSimilarity = rangesOverlap || relativeDifference <= 0.25;
+        if (benefitSimilarity) score += 20;
+      }
+
+      var restrictions = profile ? getEligibilityRestrictions(candidate, profile) : [];
+      var matchesProfile = Boolean(profile && !restrictions.length);
+      if (profile) score += matchesProfile ? 30 : -restrictions.length * 10;
+      var deadlineInfo = getDeadlineInfo(candidate.applicationDeadline, refDate);
+      var isClosed = Boolean(deadlineInfo && !deadlineInfo.isUpcoming);
+      if (deadlineInfo && deadlineInfo.isUpcoming) score += 15;
+      if (isClosed) score -= 80;
 
       if (score > 0) {
         scored.push({
           scheme: candidate,
-          score: score
+          score: score,
+          matchesProfile: matchesProfile,
+          restrictions: restrictions,
+          benefitSimilarity: benefitSimilarity,
+          deadlineInfo: deadlineInfo,
+          isClosed: isClosed
         });
       }
     }
 
     scored.sort(function(a, b) {
+      if (a.isClosed !== b.isClosed) return a.isClosed ? 1 : -1;
+      if (profile && a.matchesProfile !== b.matchesProfile) return a.matchesProfile ? -1 : 1;
       if (b.score !== a.score) return b.score - a.score;
       return a.scheme.id - b.scheme.id;
     });
@@ -735,6 +842,7 @@
     daysBetweenDates: daysBetweenDates,
     getDeadlineInfo: getDeadlineInfo,
     countMatchingScholarships: countMatchingScholarships,
+    getAlternativeScholarships: getAlternativeScholarships,
     getRecommendedScholarships: getRecommendedScholarships,
     getUpcomingDeadlines: getUpcomingDeadlines,
     searchSchemes: searchSchemes,

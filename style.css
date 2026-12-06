@@ -1006,6 +1006,47 @@ summary:focus-visible,
   color: #991b1b;
 }
 
+.tag-deadline-closed {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+
+.comparison-section {
+  max-width: 1100px;
+  margin: 28px auto;
+  padding: 22px;
+  background: #f8fbfd;
+  border: 1px solid #dce8ef;
+  border-radius: 8px;
+}
+
+.comparison-header {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  align-items: start;
+}
+
+.comparison-header h2 { color: #2c3e50; margin-bottom: 5px; }
+.comparison-header p, .comparison-note { color: #5b6872; font-size: .86rem; }
+.comparison-selection { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.comparison-chip { background: #e8f4fd; color: #176b9b; border-radius: 16px; padding: 5px 8px 5px 10px; font-size: .82rem; }
+.comparison-chip button { border: 0; background: transparent; color: inherit; cursor: pointer; font-size: 1rem; line-height: 1; }
+.comparison-results { overflow-x: auto; }
+.comparison-table { border-collapse: collapse; width: 100%; min-width: 720px; background: white; }
+.comparison-table th, .comparison-table td { border: 1px solid #dbe4e9; padding: 10px; text-align: left; vertical-align: top; font-size: .84rem; line-height: 1.4; }
+.comparison-table thead th { background: #e8f4fd; color: #254a61; }
+.comparison-table tbody th { width: 160px; background: #f7fafc; color: #34495e; }
+.comparison-difference { background: #fff8dc; }
+.compare-btn { padding: 7px 12px; border: 1px solid #2980b9; border-radius: 4px; color: #176b9b; background: white; font: inherit; font-size: .82rem; cursor: pointer; }
+.compare-btn:hover, .compare-btn[aria-pressed="true"] { background: #e8f4fd; }
+.related-scholarships { margin-top: 24px; padding-top: 16px; border-top: 1px solid #dce8ef; }
+.related-scholarships > p { color: #5b6872; font-size: .9rem; }
+.related-scholarship { margin-top: 12px; padding: 14px; background: #f8fbfd; border: 1px solid #dce8ef; border-radius: 6px; }
+.related-scholarship h4 { margin: 0 0 6px; color: #2c3e50; }
+.related-scholarship p { margin: 6px 0; }
+.related-scholarship .related-reason { color: #176b9b; font-size: .88rem; }
+
 .tag-official {
   background: #edf2f7;
   color: #4a5568;
