@@ -52,6 +52,50 @@ test('getDeadlineInfo computes daysLeft and urgency tiers accurately', () => {
   assert.equal(helpers.getDeadlineInfo('2026-02-30', ref), null);
 });
 
+test('deadline management separates upcoming, active, closed, and unverified dates', () => {
+  const ref = new Date(2026, 11, 6);
+  const fixtures = [
+    { id: 401, name: 'Upcoming', programType: 'scholarship', applicationStart: '2026-12-15', applicationDeadline: '2027-01-15' },
+    { id: 402, name: 'Active', programType: 'scholarship', applicationDeadline: '2026-12-31' },
+    { id: 403, name: 'Closed', programType: 'scholarship', applicationDeadline: '2026-11-30' },
+    { id: 404, name: 'Unverified', programType: 'scholarship' }
+  ];
+  const items = helpers.getDeadlineManagementItems(fixtures, {
+    checkedAt: '2026-12-04T15:40:29+00:00',
+    national: {
+      schemes: [{
+        name: 'Official listing with end date',
+        applicationStart: '2026-12-01',
+        applicationEnd: '2026-12-20',
+        sourceUrl: 'https://scholarships.gov.in/All-Scholarships'
+      }]
+    },
+    karnataka: { departmentDeadlines: [] }
+  }, ref);
+
+  assert.deepEqual(
+    items.filter((item) => item.source === 'curated').map((item) => item.status),
+    ['upcoming', 'active', 'closed', 'unverified']
+  );
+  const official = items.find((item) => item.title === 'Official listing with end date');
+  assert.equal(official.status, 'active');
+  assert.equal(official.deadlineVerified, true);
+  assert.equal(items.find((item) => item.title === 'Unverified').deadlineVerified, false);
+
+  const staleFeedItems = helpers.getDeadlineManagementItems([], {
+    checkedAt: '2026-10-01T00:00:00+00:00',
+    national: {
+      schemes: [{
+        name: 'Stale official listing',
+        applicationEnd: '2026-12-20',
+        sourceUrl: 'https://scholarships.gov.in/All-Scholarships'
+      }]
+    },
+    karnataka: { departmentDeadlines: [] }
+  }, ref);
+  assert.equal(staleFeedItems[0].deadlineVerified, false);
+});
+
 test('getUpcomingDeadlines returns sorted upcoming deadlines and excludes past ones', () => {
   const ref = new Date(2026, 11, 6);
   const profile = {
@@ -522,17 +566,89 @@ test('app.js end-to-end dashboard flows preserve privacy reset and Kannada trans
   assert.match(getOrCreateById('dashboard-active-profile').textContent, /Karnataka/);
   assert.ok(getOrCreateById('recommended-list').children.length > 0);
   assert.ok(getOrCreateById('upcoming-deadlines-list').children.length > 0);
+  assert.ok(getOrCreateById('deadline-calendar').children.length > 0);
+  assert.ok(getOrCreateById('deadline-list').children.length > 0);
+  assert.ok(getOrCreateById('announcement-list').children.length > 0);
   assert.equal(getOrCreateById('recently-searched-list').children.length, 1);
 
-  // 2. Open modal -> tracks recently viewed
+  // 2. The application tracker is manual, editable, and accepts only HTTPS portal links.
+  const trackerForm = getOrCreateById('application-tracker-form');
+  getOrCreateById('tracker-scholarship-name').value = 'Community Achievement Award';
+  getOrCreateById('tracker-portal-url').value = 'https://example.gov/applications';
+  getOrCreateById('tracker-application-date').value = '2026-12-01';
+  getOrCreateById('tracker-application-stage').value = 'under-review';
+  getOrCreateById('tracker-application-notes').value = 'Reference number saved offline';
+  trackerForm.dispatch('submit');
+
+  const trackerList = getOrCreateById('application-tracker-list');
+  assert.equal(trackerList.children.length, 1);
+  const applicationCard = trackerList.children[0];
+  assert.equal(applicationCard.children[0].children[0].textContent, 'Community Achievement Award');
+  assert.equal(applicationCard.children[1].children[0].value, 'under-review');
+  assert.equal(applicationCard.children[2].children[0].value, '2026-12-01');
+  assert.equal(applicationCard.children[3].children[0].value, 'Reference number saved offline');
+  assert.equal(applicationCard.children[4].href, 'https://example.gov/applications');
+  applicationCard.children[1].children[0].value = 'approved';
+  applicationCard.children[1].children[0].dispatch('change');
+  applicationCard.children[3].children[0].value = 'Updated note';
+  applicationCard.children[3].children[0].dispatch('input');
+  applicationCard.children[0].children[1].dispatch('click');
+  assert.equal(trackerList.children.length, 1);
+  assert.match(trackerList.children[0].textContent, /No applications are being tracked yet/);
+
+  getOrCreateById('tracker-scholarship-name').value = 'Pragati Scholarship for Girls';
+  getOrCreateById('tracker-portal-url').value = '';
+  trackerForm.dispatch('submit');
+  assert.equal(trackerList.children[0].children[4].href, 'https://scholarships.gov.in/All-Scholarships');
+  trackerList.children[0].children[0].children[1].dispatch('click');
+
+  getOrCreateById('tracker-scholarship-name').value = 'Insecure link test';
+  getOrCreateById('tracker-portal-url').value = 'http://example.gov/applications';
+  trackerForm.dispatch('submit');
+  assert.equal(trackerList.children.length, 1);
+  assert.match(trackerList.children[0].textContent, /No applications are being tracked yet/);
+  assert.match(getOrCreateById('application-tracker-status').textContent, /HTTPS URL/);
+
+  // 3. Open modal -> tracks recently viewed
   sandbox.openModal(4);
   assert.equal(getOrCreateById('stat-viewed-count').textContent, '1');
   assert.equal(getOrCreateById('recently-viewed-list').children.length, 1);
+  assert.equal(getOrCreateById('modal-document-checklist').children.length, 5);
+  assert.match(getOrCreateById('modal-body').innerHTML, /Frequently asked questions/);
+  assert.equal(getOrCreateById('document-missing-items').children.length, 5);
+  assert.match(getOrCreateById('document-missing-items').children[0].children[1].textContent, /UIDAI services/);
+  const firstDocumentCheckbox = getOrCreateById('modal-document-checklist').children[0].children[0].children[0];
+  firstDocumentCheckbox.checked = true;
+  firstDocumentCheckbox.dispatch('change');
+  assert.match(getOrCreateById('document-readiness-status').textContent, /1 of 5/);
+  assert.equal(getOrCreateById('document-missing-items').children.length, 4);
+
+  const certificateExpiryInput = getOrCreateById('modal-document-checklist').children[1].children[1].children[1];
+  const expiredDate = new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  certificateExpiryInput.value = expiredDate;
+  certificateExpiryInput.dispatch('change');
+  assert.match(getOrCreateById('document-expiry-warnings').children[0].textContent, /expired on/);
+  const upcomingExpiry = new Date(Date.now() + 10 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  certificateExpiryInput.value = upcomingExpiry;
+  certificateExpiryInput.dispatch('change');
+  assert.match(getOrCreateById('document-expiry-warnings').children[0].textContent, /expires within 30 days/);
+  certificateExpiryInput.value = '';
+  certificateExpiryInput.dispatch('change');
+  assert.match(getOrCreateById('document-expiry-warnings').children[0].textContent, /No expired or soon-to-expire/);
+
+  for (const checklistItem of getOrCreateById('modal-document-checklist').children) {
+    const checkbox = checklistItem.children[0].children[0];
+    checkbox.checked = true;
+    checkbox.dispatch('change');
+  }
+  assert.match(getOrCreateById('document-readiness-status').textContent, /5 of 5/);
+  assert.match(getOrCreateById('document-missing-items').children[0].textContent, /marked all required documents as ready/);
 
   // 3. Toggle bookmark -> updates bookmarks list & count
   sandbox.toggleBookmark(4);
   assert.equal(getOrCreateById('stat-bookmarks-count').textContent, '1');
   assert.equal(getOrCreateById('bookmarked-list').children.length, 1);
+  assert.equal(getOrCreateById('modal-document-checklist').children[0].children[0].children[0].checked, true);
 
   // 4. Keyword search -> updates search results & recently searched
   getOrCreateById('scheme-search-input').value = 'Pragati';

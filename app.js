@@ -35,6 +35,12 @@ var recentSearches = [];
 var activeSearchQuery = '';
 var activeDiscoveryCategory = 'all';
 var comparedSchemeIds = [];
+var documentChecklistState = {};
+var applicationTrackerEntries = [];
+var nextApplicationTrackerId = 1;
+var deadlineCalendarMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+var activeDeadlineFilter = 'all';
+var deadlineManagementItems = [];
 
 function findSchemeById(id) {
   for (var i = 0; i < schemes.length; i++) {
@@ -901,9 +907,11 @@ function renderDashboard() {
 
   renderRecommendedPanel();
   renderUpcomingDeadlinesPanel(upcomingDeadlines);
+  renderDeadlineManagement();
   renderBookmarksPanel(validBookmarks);
   renderRecentlyViewedPanel(validViewed);
   renderRecentlySearchedPanel();
+  renderApplicationTracker();
 
   if (activeSearchQuery) {
     renderSearchResults(activeSearchQuery);
@@ -1025,6 +1033,354 @@ function renderUpcomingDeadlinesPanel(upcomingDeadlines) {
     card.appendChild(actions);
     container.appendChild(card);
   }
+}
+
+function addSafeExternalLink(parent, url, label) {
+  if (!url) return null;
+  var parsedUrl;
+  try {
+    parsedUrl = new URL(url);
+  } catch (error) {
+    return null;
+  }
+  if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) return null;
+  var link = addTextElement(parent, 'a', '', label);
+  link.href = parsedUrl.href;
+  link.target = '_blank';
+  link.rel = 'noopener noreferrer';
+  return link;
+}
+
+function renderDeadlineCalendar(items) {
+  var container = document.getElementById('deadline-calendar');
+  var monthLabel = document.getElementById('deadline-calendar-month');
+  if (!container || !monthLabel) return;
+  container.textContent = '';
+  var year = deadlineCalendarMonth.getFullYear();
+  var month = deadlineCalendarMonth.getMonth();
+  monthLabel.textContent = deadlineCalendarMonth.toLocaleDateString(currentLanguage === 'kn' ? 'kn-IN' : 'en-IN', {
+    month: 'long',
+    year: 'numeric'
+  });
+
+  var eventsByDate = {};
+  items.forEach(function(item) {
+    [item.applicationStart, item.applicationEnd].forEach(function(date, index) {
+      if (!date || (index === 1 && date === item.applicationStart)) return;
+      var parsed = DashboardHelpers.parseIsoDateLocal(date);
+      if (!parsed || parsed.getFullYear() !== year || parsed.getMonth() !== month) return;
+      if (!eventsByDate[date]) eventsByDate[date] = [];
+      eventsByDate[date].push((index === 0 ? 'Opens: ' : 'Deadline: ') + item.title);
+    });
+  });
+
+  var table = document.createElement('table');
+  table.className = 'deadline-calendar-table';
+  table.setAttribute('aria-label', monthLabel.textContent);
+  var thead = document.createElement('thead');
+  var header = document.createElement('tr');
+  var weekdays = [
+    ['sun', 'Sunday'], ['mon', 'Monday'], ['tue', 'Tuesday'], ['wed', 'Wednesday'],
+    ['thu', 'Thursday'], ['fri', 'Friday'], ['sat', 'Saturday']
+  ];
+  weekdays.forEach(function(day) {
+    var th = document.createElement('th');
+    th.scope = 'col';
+    th.textContent = uiText('deadlines.weekday.' + day[0], day[1]);
+    header.appendChild(th);
+  });
+  thead.appendChild(header);
+  table.appendChild(thead);
+
+  var tbody = document.createElement('tbody');
+  var firstWeekday = new Date(year, month, 1).getDay();
+  var daysInMonth = new Date(year, month + 1, 0).getDate();
+  var totalCells = Math.ceil((firstWeekday + daysInMonth) / 7) * 7;
+  for (var start = 0; start < totalCells; start += 7) {
+    var row = document.createElement('tr');
+    for (var offset = 0; offset < 7; offset++) {
+      var dayNumber = start + offset - firstWeekday + 1;
+      var cell = document.createElement('td');
+      if (dayNumber < 1 || dayNumber > daysInMonth) {
+        cell.className = 'deadline-calendar-empty';
+      } else {
+        var dateKey = year + '-' + String(month + 1).padStart(2, '0') + '-' + String(dayNumber).padStart(2, '0');
+        var dateEvents = eventsByDate[dateKey] || [];
+        cell.className = dateEvents.length ? 'deadline-calendar-has-events' : '';
+        cell.setAttribute('aria-label', dateKey + (dateEvents.length ? ': ' + dateEvents.join('; ') : ''));
+        addTextElement(cell, 'span', 'calendar-day-number', String(dayNumber));
+        if (dateEvents.length) {
+          addTextElement(cell, 'span', 'calendar-event-count', String(dateEvents.length));
+          cell.title = dateEvents.join('\n');
+        }
+      }
+      row.appendChild(cell);
+    }
+    tbody.appendChild(row);
+  }
+  table.appendChild(tbody);
+  container.appendChild(table);
+}
+
+function renderDeadlineList() {
+  var container = document.getElementById('deadline-list');
+  var status = document.getElementById('deadline-list-status');
+  if (!container || !status) return;
+  container.textContent = '';
+  var visibleItems = deadlineManagementItems.filter(function(item) {
+    return activeDeadlineFilter === 'all' || item.status === activeDeadlineFilter;
+  });
+  status.textContent = uiText('deadlines.count', '{count} listings').replace('{count}', visibleItems.length);
+
+  if (!visibleItems.length) {
+    addTextElement(container, 'p', 'panel-empty', uiText('deadlines.none', 'No scholarship dates match this status.'));
+    return;
+  }
+
+  visibleItems.forEach(function(item) {
+    var card = document.createElement('article');
+    card.className = 'deadline-list-card';
+    var header = document.createElement('div');
+    header.className = 'deadline-list-card-header';
+    addTextElement(header, 'h3', '', item.title);
+    addTextElement(
+      header,
+      'span',
+      'deadline-status-tag deadline-status-' + item.status,
+      uiText('deadlines.status.' + item.status, item.status)
+    );
+    card.appendChild(header);
+    if (item.subtitle) addTextElement(card, 'p', 'deadline-list-provider', item.subtitle);
+    if (item.applicationStart) {
+      addTextElement(card, 'p', '', uiText('deadlines.opens', 'Applications open:') + ' ' + formatListingDate(item.applicationStart));
+    }
+    if (item.applicationEnd) {
+      var endLabel = item.status === 'closed'
+        ? uiText('deadlines.closedOn', 'Closed on:')
+        : uiText('deadlines.closes', 'Application deadline:');
+      addTextElement(card, 'p', '', endLabel + ' ' + formatListingDate(item.applicationEnd));
+    } else {
+      addTextElement(card, 'p', 'deadline-unverified', uiText('deadlines.noDate', 'No application deadline is listed.'));
+    }
+    if (item.deadlineVerified) {
+      addTextElement(card, 'p', 'deadline-verified', uiText('deadlines.verified', 'Deadline found in the official listing feed.'));
+    } else {
+      addTextElement(card, 'p', 'deadline-unverified', uiText('deadlines.unverified', 'Deadline not verified against the official listing; confirm it before applying.'));
+    }
+
+    var actions = document.createElement('div');
+    actions.className = 'deadline-card-actions';
+    if (item.scheme) {
+      var detailsButton = document.createElement('button');
+      detailsButton.type = 'button';
+      detailsButton.className = 'mini-link-btn';
+      detailsButton.textContent = uiText('card.details', 'View Details');
+      detailsButton.addEventListener('click', function() { openModal(item.scheme.id); });
+      actions.appendChild(detailsButton);
+    }
+    addSafeExternalLink(actions, item.url, uiText('deadlines.applyPortal', 'Open official portal'));
+    if (item.sourceUrl && item.sourceUrl !== item.url) {
+      addSafeExternalLink(actions, item.sourceUrl, uiText('deadlines.source', 'Source'));
+    }
+    card.appendChild(actions);
+    container.appendChild(card);
+  });
+}
+
+function renderRecentAnnouncements() {
+  var container = document.getElementById('announcement-list');
+  if (!container) return;
+  container.textContent = '';
+  var notices = officialListings && officialListings.karnataka && Array.isArray(officialListings.karnataka.notices)
+    ? officialListings.karnataka.notices
+    : [];
+  var datedAnnouncements = [];
+  var national = officialListings && officialListings.national && Array.isArray(officialListings.national.schemes)
+    ? officialListings.national.schemes
+    : [];
+  national.forEach(function(item) {
+    var announcedOn = item && (item.announcedOn || item.announcementDate);
+    if (announcedOn) datedAnnouncements.push({ title: item.name, text: item.announcementText || '', date: announcedOn, url: item.sourceUrl });
+  });
+
+  if (!notices.length && !datedAnnouncements.length) {
+    addTextElement(container, 'p', 'panel-empty', uiText('announcements.none', 'No dated scholarship announcements are available in the current official feed.'));
+  }
+  datedAnnouncements.forEach(function(item) {
+    var card = document.createElement('article');
+    card.className = 'announcement-card';
+    addTextElement(card, 'h3', '', item.title || uiText('announcements.untitled', 'Scholarship announcement'));
+    addTextElement(card, 'p', '', item.text || '');
+    addTextElement(card, 'p', 'announcement-date', uiText('announcements.announcedOn', 'Announced:') + ' ' + formatListingDate(item.date));
+    addSafeExternalLink(card, item.url, uiText('deadlines.source', 'Source'));
+    container.appendChild(card);
+  });
+  notices.forEach(function(notice) {
+    if (!notice || !notice.text) return;
+    var card = document.createElement('article');
+    card.className = 'announcement-card';
+    addTextElement(card, 'p', '', notice.text);
+    addTextElement(
+      card,
+      'p',
+      'announcement-date',
+      uiText('announcements.dateUnknown', 'Announcement date not supplied by the source feed.')
+    );
+    addSafeExternalLink(card, notice.url || notice.sourceUrl, uiText('announcements.openNotice', 'Open official notice'));
+    container.appendChild(card);
+  });
+  if (officialListings && officialListings.checkedAt) {
+    addTextElement(
+      container,
+      'p',
+      'announcement-feed-date',
+      uiText('announcements.feedChecked', 'Official listing feed checked:') + ' ' + formatListingDate(officialListings.checkedAt.slice(0, 10))
+    );
+  }
+}
+
+function renderDeadlineManagement() {
+  deadlineManagementItems = DashboardHelpers.getDeadlineManagementItems(schemes, officialListings, new Date());
+  renderDeadlineCalendar(deadlineManagementItems);
+  renderDeadlineList();
+  renderRecentAnnouncements();
+}
+
+function setDeadlineFilter(filter) {
+  activeDeadlineFilter = filter;
+  var filterButtons = document.querySelectorAll('.deadline-filter-btn');
+  for (var i = 0; i < filterButtons.length; i++) {
+    var active = filterButtons[i].getAttribute('data-deadline-filter') === filter;
+    filterButtons[i].classList.toggle('active', active);
+    filterButtons[i].setAttribute('aria-pressed', active ? 'true' : 'false');
+  }
+  renderDeadlineList();
+}
+
+function getApplicationTrackerStages() {
+  return [
+    { value: 'not-started', key: 'notStarted', label: 'Not Started' },
+    { value: 'in-progress', key: 'inProgress', label: 'In Progress' },
+    { value: 'submitted', key: 'submitted', label: 'Submitted' },
+    { value: 'under-review', key: 'underReview', label: 'Under Review' },
+    { value: 'approved', key: 'approved', label: 'Approved' },
+    { value: 'rejected', key: 'rejected', label: 'Rejected' }
+  ];
+}
+
+function findApplicationTrackerPortal(name) {
+  var normalizedName = name.trim().toLowerCase();
+  for (var i = 0; i < schemes.length; i++) {
+    if (schemes[i].name && schemes[i].name.trim().toLowerCase() === normalizedName) {
+      return schemes[i].link || '';
+    }
+  }
+  return '';
+}
+
+function parseApplicationTrackerPortal(value) {
+  if (!value.trim()) return '';
+  try {
+    var parsedUrl = new URL(value.trim());
+    if (parsedUrl.protocol !== 'https:' || parsedUrl.username || parsedUrl.password) return null;
+    return parsedUrl.href;
+  } catch (error) {
+    return null;
+  }
+}
+
+function renderApplicationTracker() {
+  var container = document.getElementById('application-tracker-list');
+  if (!container) return;
+  container.textContent = '';
+
+  if (!applicationTrackerEntries.length) {
+    addTextElement(container, 'p', 'application-tracker-empty', uiText('applicationTracker.empty', 'No applications are being tracked yet.'));
+    return;
+  }
+
+  var stages = getApplicationTrackerStages();
+  applicationTrackerEntries.forEach(function(entry) {
+    var card = document.createElement('article');
+    card.className = 'application-tracker-card';
+    var header = document.createElement('div');
+    header.className = 'application-tracker-card-header';
+    addTextElement(header, 'h3', '', entry.name);
+    var removeButton = document.createElement('button');
+    removeButton.type = 'button';
+    removeButton.className = 'application-tracker-remove-btn';
+    removeButton.textContent = uiText('applicationTracker.remove', 'Remove application');
+    removeButton.setAttribute('aria-label', removeButton.textContent + ': ' + entry.name);
+    removeButton.addEventListener('click', function() {
+      applicationTrackerEntries = applicationTrackerEntries.filter(function(item) {
+        return item.id !== entry.id;
+      });
+      renderApplicationTracker();
+      var trackerStatus = document.getElementById('application-tracker-status');
+      trackerStatus.className = 'application-tracker-status';
+      trackerStatus.textContent = uiText('applicationTracker.removed', 'Application removed from tracker.');
+    });
+    header.appendChild(removeButton);
+    card.appendChild(header);
+
+    var stageLabel = document.createElement('label');
+    stageLabel.className = 'application-tracker-card-field';
+    stageLabel.textContent = uiText('applicationTracker.label.stage', 'Application stage');
+    var stageSelect = document.createElement('select');
+    stageSelect.id = 'application-tracker-stage-' + entry.id;
+    stageSelect.setAttribute('aria-label', uiText('applicationTracker.label.stage', 'Application stage') + ': ' + entry.name);
+    stages.forEach(function(stage) {
+      var option = document.createElement('option');
+      option.value = stage.value;
+      option.textContent = uiText('applicationTracker.stage.' + stage.key, stage.label);
+      stageSelect.appendChild(option);
+    });
+    stageSelect.value = entry.stage;
+    stageSelect.addEventListener('change', function() {
+      entry.stage = stageSelect.value;
+    });
+    stageLabel.appendChild(stageSelect);
+    card.appendChild(stageLabel);
+
+    var dateLabel = document.createElement('label');
+    dateLabel.className = 'application-tracker-card-field';
+    dateLabel.textContent = uiText('applicationTracker.label.date', 'Application date');
+    var dateInput = document.createElement('input');
+    dateInput.type = 'date';
+    dateInput.id = 'application-tracker-date-' + entry.id;
+    dateInput.value = entry.applicationDate;
+    dateInput.setAttribute('aria-label', uiText('applicationTracker.label.date', 'Application date') + ': ' + entry.name);
+    dateInput.addEventListener('change', function() {
+      entry.applicationDate = dateInput.value;
+    });
+    dateLabel.appendChild(dateInput);
+    card.appendChild(dateLabel);
+
+    var notesLabel = document.createElement('label');
+    notesLabel.className = 'application-tracker-card-field application-tracker-notes-field';
+    notesLabel.textContent = uiText('applicationTracker.label.notes', 'Notes');
+    var notesInput = document.createElement('textarea');
+    notesInput.id = 'application-tracker-notes-' + entry.id;
+    notesInput.rows = 2;
+    notesInput.maxLength = 1000;
+    notesInput.value = entry.notes;
+    notesInput.setAttribute('aria-label', uiText('applicationTracker.label.notes', 'Notes') + ': ' + entry.name);
+    notesInput.addEventListener('input', function() {
+      entry.notes = notesInput.value;
+    });
+    notesLabel.appendChild(notesInput);
+    card.appendChild(notesLabel);
+
+    var portalLink = addSafeExternalLink(
+      card,
+      entry.portalUrl,
+      uiText('applicationTracker.checkPortal', 'Check status on official portal')
+    );
+    if (!portalLink) {
+      addTextElement(card, 'p', 'application-tracker-portal-missing', uiText('applicationTracker.portalMissing', 'Add an official portal URL to check status directly.'));
+    }
+    container.appendChild(card);
+  });
 }
 
 function renderBookmarksPanel(validBookmarks) {
@@ -1596,6 +1952,209 @@ function formatListingDate(value) {
     : date.toLocaleDateString(currentLanguage === 'kn' ? 'kn-IN' : 'en-IN');
 }
 
+function getSchemeDeadlineRecord(schemeId) {
+  for (var i = 0; i < deadlineManagementItems.length; i++) {
+    if (deadlineManagementItems[i].schemeId === schemeId) return deadlineManagementItems[i];
+  }
+  return null;
+}
+
+function getDocumentGuidance(documentName) {
+  var normalized = documentName.toLowerCase();
+  if (normalized.indexOf('certificate') !== -1) {
+    return {
+      text: uiText('documents.obtain.certificate', 'Apply through the competent State/UT issuing authority. Requirements and validity periods vary by state.'),
+      links: [{ url: 'https://services.india.gov.in/', label: uiText('documents.certificateServices', 'Find official certificate services') }]
+    };
+  }
+  if (normalized.indexOf('aadhaar') !== -1) {
+    return {
+      text: uiText('documents.obtain.aadhaar', 'Use UIDAI services for Aadhaar requests or updates; do not share your Aadhaar details outside official portals.'),
+      links: [
+        { url: 'https://uidai.gov.in/', label: uiText('documents.uidai', 'UIDAI official services') },
+        { url: 'https://www.digilocker.gov.in/', label: uiText('documents.digilocker', 'Check DigiLocker for issued documents') }
+      ]
+    };
+  }
+  if (normalized.indexOf('marksheet') !== -1 || normalized.indexOf('school id') !== -1 || normalized.indexOf('education certificate') !== -1) {
+    return {
+      text: uiText('documents.obtain.education', 'Request a duplicate or verified copy from your school, college, or examination board.'),
+      links: [{ url: 'https://www.digilocker.gov.in/', label: uiText('documents.digilocker', 'Check DigiLocker for issued documents') }]
+    };
+  }
+  if (normalized.indexOf('admission') !== -1 || normalized.indexOf('fee receipt') !== -1) {
+    return {
+      text: uiText('documents.obtain.institution', 'Ask your school or college administration for the current admission proof or fee receipt.'),
+      links: []
+    };
+  }
+  if (normalized.indexOf('bank') !== -1) {
+    return {
+      text: uiText('documents.obtain.bank', 'Request a current passbook copy or account document from your bank and confirm the scheme accepts it.'),
+      links: []
+    };
+  }
+  if (normalized.indexOf('ex-serviceman') !== -1) {
+    return {
+      text: uiText('documents.obtain.service', 'Contact the relevant service or welfare office for an official identity document.'),
+      links: [{ url: 'https://ksb.gov.in/', label: uiText('documents.exServicemenPortal', 'Kendriya Sainik Board portal') }]
+    };
+  }
+  return {
+    text: uiText('documents.obtain.general', 'Contact the issuing institution or authority and confirm the required format on the official scheme portal.'),
+    links: []
+  };
+}
+
+function renderDocumentReadinessSummary(scheme, documents) {
+  var status = document.getElementById('document-readiness-status');
+  var missingList = document.getElementById('document-missing-items');
+  var expiryWarnings = document.getElementById('document-expiry-warnings');
+  if (!status || !missingList || !expiryWarnings) return;
+  missingList.textContent = '';
+  expiryWarnings.textContent = '';
+  var schemeState = documentChecklistState[scheme.id] || {};
+  documentChecklistState[scheme.id] = schemeState;
+  var readyCount = 0;
+  var missingDocuments = [];
+  var warningMessages = [];
+
+  documents.forEach(function(doc, index) {
+    var documentState = schemeState[index];
+    if (typeof documentState === 'boolean') {
+      documentState = { ready: documentState, expiryDate: '' };
+      schemeState[index] = documentState;
+    } else if (!documentState || typeof documentState !== 'object') {
+      documentState = { ready: false, expiryDate: '' };
+      schemeState[index] = documentState;
+    }
+    if (documentState.ready === true) readyCount += 1;
+    else missingDocuments.push({ name: doc });
+
+    if (/certificate/i.test(doc) && documentState.expiryDate) {
+      var expiry = DashboardHelpers.getDeadlineInfo(documentState.expiryDate, new Date());
+      if (expiry && expiry.daysLeft < 0) {
+        warningMessages.push(doc + ': ' + uiText('documents.expiredOn', 'expired on') + ' ' + formatListingDate(documentState.expiryDate));
+      } else if (expiry && expiry.daysLeft <= 30) {
+        warningMessages.push(doc + ': ' + uiText('documents.expiresSoon', 'expires within 30 days, on') + ' ' + formatListingDate(documentState.expiryDate));
+      }
+    }
+  });
+
+  status.textContent = uiText('documents.progress', '{ready} of {total} documents ready')
+    .replace('{ready}', readyCount)
+    .replace('{total}', documents.length);
+  if (missingDocuments.length) {
+    missingDocuments.forEach(function(missing) {
+      var missingItem = document.createElement('li');
+      addTextElement(missingItem, 'strong', '', missing.name);
+      var guidance = getDocumentGuidance(missing.name);
+      addTextElement(missingItem, 'p', '', guidance.text);
+      guidance.links.forEach(function(linkInfo) {
+        addSafeExternalLink(missingItem, linkInfo.url, linkInfo.label);
+      });
+      addSafeExternalLink(missingItem, scheme.link, uiText('documents.applicationPortal', 'Open scholarship application portal'));
+      missingList.appendChild(missingItem);
+    });
+  } else {
+    addTextElement(missingList, 'li', 'all-documents-ready', uiText('documents.allReady', 'You have marked all required documents as ready.'));
+  }
+  if (warningMessages.length) {
+    warningMessages.forEach(function(message) {
+      addTextElement(expiryWarnings, 'p', 'certificate-expiry-warning', message);
+    });
+  } else {
+    addTextElement(expiryWarnings, 'p', 'certificate-expiry-clear', uiText('documents.noExpiryWarnings', 'No expired or soon-to-expire certificate dates entered.'));
+  }
+}
+
+function renderModalDocumentChecklist(scheme, documents) {
+  var list = document.getElementById('modal-document-checklist');
+  if (!list) return;
+  list.textContent = '';
+  var schemeState = documentChecklistState[scheme.id] || {};
+  documentChecklistState[scheme.id] = schemeState;
+
+  documents.forEach(function(doc, index) {
+    var documentState = schemeState[index];
+    if (typeof documentState === 'boolean') {
+      documentState = { ready: documentState, expiryDate: '' };
+      schemeState[index] = documentState;
+    } else if (!documentState || typeof documentState !== 'object') {
+      documentState = { ready: false, expiryDate: '' };
+      schemeState[index] = documentState;
+    }
+
+    var item = document.createElement('li');
+    var label = document.createElement('label');
+    label.className = 'document-checklist-item';
+    var checkbox = document.createElement('input');
+    checkbox.type = 'checkbox';
+    checkbox.checked = documentState.ready === true;
+    checkbox.setAttribute('aria-label', doc + ' ' + uiText('documents.readyToggle', 'ready'));
+    var text = document.createElement('span');
+    text.textContent = doc;
+    var readiness = document.createElement('span');
+    readiness.className = 'document-readiness-tag';
+    readiness.textContent = uiText(documentState.ready ? 'documents.state.ready' : 'documents.state.pending', documentState.ready ? 'Ready' : 'Pending');
+    checkbox.addEventListener('change', function() {
+      documentState.ready = checkbox.checked;
+      readiness.textContent = uiText(checkbox.checked ? 'documents.state.ready' : 'documents.state.pending', checkbox.checked ? 'Ready' : 'Pending');
+      renderDocumentReadinessSummary(scheme, documents);
+    });
+    label.appendChild(checkbox);
+    label.appendChild(text);
+    label.appendChild(readiness);
+    item.appendChild(label);
+
+    if (/certificate/i.test(doc)) {
+      var expiryLabel = document.createElement('label');
+      expiryLabel.className = 'certificate-expiry-field';
+      expiryLabel.appendChild(document.createTextNode(uiText('documents.expiryDate', 'Expiry date (optional):')));
+      var expiryInput = document.createElement('input');
+      expiryInput.type = 'date';
+      expiryInput.value = documentState.expiryDate || '';
+      expiryInput.setAttribute('aria-label', doc + ' ' + uiText('documents.expiryDate', 'expiry date'));
+      expiryInput.addEventListener('change', function() {
+        documentState.expiryDate = expiryInput.value;
+        renderDocumentReadinessSummary(scheme, documents);
+      });
+      expiryLabel.appendChild(expiryInput);
+      item.appendChild(expiryLabel);
+    }
+    list.appendChild(item);
+  });
+  renderDocumentReadinessSummary(scheme, documents);
+}
+
+function renderModalDocumentGlossary(documents) {
+  var container = document.getElementById('document-glossary');
+  if (!container) return;
+  container.textContent = '';
+  var glossary = [
+    { match: 'income certificate', title: 'Income Certificate', titleKey: 'documents.glossary.income.title', text: 'An official certificate of family income issued by the competent State or UT authority.', textKey: 'documents.glossary.income.text' },
+    { match: 'caste certificate', title: 'Caste Certificate', titleKey: 'documents.glossary.caste.title', text: 'An official record of a recognised caste category, issued by the competent authority.', textKey: 'documents.glossary.caste.text' },
+    { match: 'tribal certificate', title: 'Tribal Certificate', titleKey: 'documents.glossary.tribal.title', text: 'An official Scheduled Tribe status certificate issued by the competent authority.', textKey: 'documents.glossary.tribal.text' },
+    { match: 'aadhaar', title: 'Aadhaar', titleKey: 'documents.glossary.aadhaar.title', text: 'An identity number issued by UIDAI. Use the details and document format requested by the official scheme portal.', textKey: 'documents.glossary.aadhaar.text' }
+  ];
+  var documentText = documents.join(' ').toLowerCase();
+  var relevant = glossary.filter(function(term) {
+    return documentText.indexOf(term.match) !== -1;
+  });
+  if (relevant.length) {
+    addTextElement(container, 'h4', '', uiText('documents.glossaryTitle', 'Certificate terms, in simple language'));
+    relevant.forEach(function(term) {
+      addTextElement(container, 'p', '', uiText(term.titleKey, term.title) + ': ' + uiText(term.textKey, term.text));
+    });
+  }
+  var links = document.createElement('p');
+  links.className = 'document-service-links';
+  addSafeExternalLink(links, 'https://services.india.gov.in/', uiText('documents.certificateServices', 'Find official certificate services'));
+  links.appendChild(document.createTextNode(' · '));
+  addSafeExternalLink(links, 'https://www.digilocker.gov.in/', uiText('documents.digilocker', 'Check DigiLocker for issued documents'));
+  container.appendChild(links);
+}
+
 // Filters
 var filterBtns = document.querySelectorAll('.filter-btn');
 for (var i = 0; i < filterBtns.length; i++) {
@@ -1637,10 +2196,6 @@ function openModal(id, skipHistory) {
   }
   var documents = schemeDocuments(scheme);
   var applicationSteps = schemeApplicationSteps(scheme);
-  var docsHtml = '';
-  for (var i = 0; i < documents.length; i++) {
-    docsHtml += '<li>• ' + DashboardHelpers.escapeHtml(documents[i]) + '</li>';
-  }
   var applicationStepsHtml = '';
   if (applicationSteps.length) {
     applicationStepsHtml = '<ol>' + applicationSteps.map(function(step) {
@@ -1706,12 +2261,39 @@ function openModal(id, skipHistory) {
     ? '<p><a href="' + DashboardHelpers.escapeHtml(scheme.verificationSource) + '" target="_blank" rel="noopener noreferrer">' +
       DashboardHelpers.escapeHtml(uiText('modal.source', 'View checked official source')) + '</a></p>'
     : '';
+  var deadlineRecord = getSchemeDeadlineRecord(scheme.id);
+  var provider = scheme.provider || scheme.ministry || uiText('modal.detailNotListed', 'Not listed in reviewed sources');
+  var responsibleDepartment = scheme.responsibleDepartment || scheme.department ||
+    uiText('modal.departmentNotListed', 'Not specified in the reviewed listing');
+  var applicationType = scheme.applicationType ||
+    uiText('modal.freshRenewalUnknown', 'Fresh/renewal applicability is not specified; confirm the correct option on the official portal.');
+  var selectionProcess = scheme.selectionProcess ||
+    uiText('modal.selectionUnknown', 'Selection process not listed in the reviewed sources. Check the official scheme guidelines.');
+  var faqUrl = (deadlineRecord && deadlineRecord.faqUrl) || scheme.faqUrl;
+  var faqLinkHtml = faqUrl
+    ? '<a href="' + DashboardHelpers.escapeHtml(faqUrl) + '" target="_blank" rel="noopener noreferrer">' +
+      DashboardHelpers.escapeHtml(uiText('modal.officialFaq', 'Open official FAQs')) + '</a>'
+    : DashboardHelpers.escapeHtml(uiText('modal.faqUnavailable', 'A scheme-specific official FAQ link was not found in the reviewed listing.'));
+  var applicationWindowText = deadlineRecord && (deadlineRecord.applicationStart || deadlineRecord.applicationEnd)
+    ? (deadlineRecord.applicationStart
+      ? uiText('modal.applicationOpens', 'Opens:') + ' ' + formatListingDate(deadlineRecord.applicationStart) + ' · '
+      : '') +
+      (deadlineRecord.applicationEnd
+        ? uiText('modal.applicationCloses', 'Deadline:') + ' ' + formatListingDate(deadlineRecord.applicationEnd)
+        : uiText('modal.deadlineUnknown', 'Closing date not listed'))
+    : uiText('modal.applicationWindowUnknown', 'No verified application window is listed. Check the official portal before applying.');
+  var deadlineVerificationText = deadlineRecord && deadlineRecord.deadlineVerified
+    ? uiText('modal.deadlineVerified', 'Deadline found in the official listing feed.')
+    : uiText('modal.deadlineUnverified', 'Deadline not verified against the official listing; confirm it before applying.');
   var deadlineInfo = DashboardHelpers.getDeadlineInfo(scheme.applicationDeadline, new Date());
 
   modalBody.innerHTML =
     '<h2 id="modal-title">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'name')) + '</h2>' +
     officialSchemeName(scheme) +
-    '<p class="card-ministry">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'ministry')) + '</p>' +
+    '<p class="card-ministry"><strong>' + DashboardHelpers.escapeHtml(uiText('modal.provider', 'Provider')) + ':</strong> ' +
+      DashboardHelpers.escapeHtml(provider) + ' · <strong>' +
+      DashboardHelpers.escapeHtml(uiText('modal.responsibleDepartment', 'Responsible department')) + ':</strong> ' +
+      DashboardHelpers.escapeHtml(responsibleDepartment) + '</p>' +
     '<div id="modal-meta-actions" class="mini-scheme-actions" style="margin-bottom:10px;">' +
       '<span class="badge">' + DashboardHelpers.escapeHtml(displayLabel('categories', scheme.category)) + '</span>' +
     '</div>' +
@@ -1722,6 +2304,11 @@ function openModal(id, skipHistory) {
     '</p>' +
     '<p class="desc" style="margin-top:12px">' + DashboardHelpers.escapeHtml(schemeText(scheme, 'description')) + '</p>' +
     availabilityHtml +
+    '<p class="scheme-application-window"><strong>' + DashboardHelpers.escapeHtml(uiText('modal.applicationWindow', 'Application window')) +
+      ':</strong> ' + DashboardHelpers.escapeHtml(applicationWindowText) + ' · ' +
+      DashboardHelpers.escapeHtml(deadlineVerificationText) + '</p>' +
+    '<p class="scheme-application-type"><strong>' + DashboardHelpers.escapeHtml(uiText('modal.freshRenewal', 'Fresh or renewal application')) +
+      ':</strong> ' + DashboardHelpers.escapeHtml(applicationType) + '</p>' +
     reviewNoticeHtml +
     incompleteFieldsHtml +
     translationNoticeHtml +
@@ -1742,15 +2329,48 @@ function openModal(id, skipHistory) {
           return displayLabel('educationLevels', level);
         }).join(', ')) + '</li>' +
     '</ul>' +
+    '<h3>' + DashboardHelpers.escapeHtml(uiText('modal.selectionProcess', 'Selection process')) + '</h3>' +
+    '<p>' + DashboardHelpers.escapeHtml(selectionProcess) + '</p>' +
     '<h3>📄 ' + DashboardHelpers.escapeHtml(uiText('modal.documents', 'Documents to prepare (confirm official requirements)')) + '</h3>' +
     '<p>' + DashboardHelpers.escapeHtml(uiText('modal.documentsNote', 'Document requirements can vary by course, state, and application year. Confirm the current list on the official portal.')) + '</p>' +
-    '<ul>' + docsHtml + '</ul>' +
+    '<p>' + DashboardHelpers.escapeHtml(uiText('documents.sessionOnly', 'Checklist and expiry dates stay only in this browser session; they are not sent to or saved on a server. You can prepare documents before applications open.')) + '</p>' +
+    '<ul id="modal-document-checklist" class="document-checklist"></ul>' +
+    '<p id="document-readiness-status" class="document-readiness-status" role="status" aria-live="polite"></p>' +
+    '<h4>' + DashboardHelpers.escapeHtml(uiText('documents.missingTitle', 'Missing documents and how to obtain them')) + '</h4>' +
+    '<ul id="document-missing-items" class="document-missing-list"></ul>' +
+    '<h4>' + DashboardHelpers.escapeHtml(uiText('documents.expiryTitle', 'Certificate expiry check')) + '</h4>' +
+    '<div id="document-expiry-warnings" class="document-expiry-warnings" role="status" aria-live="polite"></div>' +
+    '<div id="document-glossary" class="document-glossary"></div>' +
+    '<h3>' + DashboardHelpers.escapeHtml(uiText('documents.preparationTitle', 'Preparation steps (before applying)')) + '</h3>' +
+    '<ol class="document-preparation-steps">' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('documents.step.rules', 'Read the current eligibility rules and note any conditions the checker does not verify.')) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('documents.step.request', 'Request any required certificates from the competent authority early.')) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('documents.step.verify', 'Check that names, dates, bank details, and admission records are consistent.')) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('documents.step.prepare', 'Keep clear, readable copies in the file format and size required by the portal.')) + '</li>' +
+      '<li>' + DashboardHelpers.escapeHtml(uiText('documents.step.apply', 'Submit only during the official application window, then save the acknowledgement.')) + '</li>' +
+    '</ol>' +
     '<h3>📝 ' + DashboardHelpers.escapeHtml(uiText('modal.applicationSteps', 'Application guidance')) + '</h3>' +
     applicationStepsHtml +
+    '<h3>' + DashboardHelpers.escapeHtml(uiText('modal.faqTitle', 'Frequently asked questions')) + '</h3>' +
+    '<div class="scheme-faq">' +
+      '<details><summary>' + DashboardHelpers.escapeHtml(uiText('modal.faqPurpose', 'What is this scholarship for?')) + '</summary><p>' +
+        DashboardHelpers.escapeHtml(schemeText(scheme, 'description')) + '</p></details>' +
+      '<details><summary>' + DashboardHelpers.escapeHtml(uiText('modal.faqApply', 'Where can I apply or find official FAQs?')) + '</summary><p>' +
+        faqLinkHtml + ' · <a href="' + DashboardHelpers.escapeHtml(scheme.link) + '" target="_blank" rel="noopener noreferrer">' +
+        DashboardHelpers.escapeHtml(uiText('modal.openPortal', 'Open Official Portal / Scheme Details')) + '</a></p></details>' +
+      '<details><summary>' + DashboardHelpers.escapeHtml(uiText('modal.faqAuthority', 'Who makes the final eligibility and approval decision?')) + '</summary><p>' +
+        DashboardHelpers.escapeHtml(uiText('modal.authorityAnswer', 'The responsible government authority or implementing institution makes the final decision. This checker provides guidance only.')) +
+      '</p></details>' +
+    '</div>' +
     verificationSourceHtml +
     '<a href="' + DashboardHelpers.escapeHtml(scheme.link) + '" target="_blank" rel="noopener noreferrer" class="apply-btn">' +
-      DashboardHelpers.escapeHtml(uiText('modal.openPortal', 'Open Official Portal / Scheme Details')) + ' →</a>';
+      DashboardHelpers.escapeHtml(uiText('modal.openPortal', 'Open Official Portal / Scheme Details')) + ' →</a>' +
+    '<p class="official-decision-note">' +
+      DashboardHelpers.escapeHtml(uiText('modal.finalAuthority', 'A possible match is not an eligibility guarantee. Final eligibility, selection, and approval are decided only by the official authority.')) +
+    '</p>';
 
+  renderModalDocumentChecklist(scheme, documents);
+  renderModalDocumentGlossary(documents);
   renderRelatedScholarships(scheme, modalBody);
   var modalMetaActions = document.getElementById('modal-meta-actions');
   var modalDeadlinePill = createDeadlinePill(deadlineInfo);
@@ -1774,6 +2394,72 @@ document.getElementById('dashboard-profile-cta').addEventListener('click', funct
 document.getElementById('clear-comparison').addEventListener('click', function() {
   comparedSchemeIds = [];
   renderComparison();
+});
+
+document.getElementById('deadline-month-previous').addEventListener('click', function() {
+  deadlineCalendarMonth.setMonth(deadlineCalendarMonth.getMonth() - 1);
+  renderDeadlineCalendar(deadlineManagementItems);
+});
+
+document.getElementById('deadline-month-next').addEventListener('click', function() {
+  deadlineCalendarMonth.setMonth(deadlineCalendarMonth.getMonth() + 1);
+  renderDeadlineCalendar(deadlineManagementItems);
+});
+
+var deadlineFilterButtons = document.querySelectorAll('.deadline-filter-btn');
+for (var deadlineFilterIndex = 0; deadlineFilterIndex < deadlineFilterButtons.length; deadlineFilterIndex++) {
+  deadlineFilterButtons[deadlineFilterIndex].addEventListener('click', function() {
+    setDeadlineFilter(this.getAttribute('data-deadline-filter'));
+  });
+}
+
+document.getElementById('download-deadlines').addEventListener('click', function() {
+  var status = document.getElementById('deadline-export-status');
+  if (typeof Blob === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    status.textContent = uiText('deadlines.downloadUnavailable', 'CSV download is not supported in this browser.');
+    return;
+  }
+  var rows = [[
+    'Scholarship or listing',
+    'Application status',
+    'Opening date',
+    'Deadline',
+    'Deadline verification',
+    'Official portal',
+    'Source'
+  ]];
+  deadlineManagementItems.forEach(function(item) {
+    rows.push([
+      item.title,
+      uiText('deadlines.status.' + item.status, item.status),
+      item.applicationStart || '',
+      item.applicationEnd || '',
+      item.deadlineVerified ? 'Verified in official feed' : 'Not verified',
+      item.url || '',
+      item.sourceUrl || ''
+    ]);
+  });
+  var csv = '\uFEFF' + rows.map(function(row) {
+    return row.map(function(value) {
+      var safeValue = String(value == null ? '' : value);
+      if (/^[=+\-@]/.test(safeValue)) safeValue = "'" + safeValue;
+      return '"' + safeValue.replace(/"/g, '""') + '"';
+    }).join(',');
+  }).join('\r\n');
+  var csvBlob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
+  var downloadUrl = URL.createObjectURL(csvBlob);
+  var downloadLink = document.createElement('a');
+  downloadLink.href = downloadUrl;
+  downloadLink.download = 'scholarship-deadlines-' + new Date().toISOString().slice(0, 10) + '.csv';
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+  if (typeof URL.revokeObjectURL === 'function') URL.revokeObjectURL(downloadUrl);
+  status.textContent = uiText('deadlines.downloadComplete', 'Deadline list downloaded.');
+});
+
+document.getElementById('print-deadlines').addEventListener('click', function() {
+  if (typeof window.print === 'function') window.print();
 });
 
 document.getElementById('scheme-search-form').addEventListener('submit', function(e) {
@@ -1818,6 +2504,51 @@ document.getElementById('discovery-reset').addEventListener('click', function() 
   }
   activeSearchQuery = '';
   renderSearchResults('');
+});
+
+document.getElementById('application-tracker-form').addEventListener('submit', function(e) {
+  e.preventDefault();
+  var nameInput = document.getElementById('tracker-scholarship-name');
+  var portalInput = document.getElementById('tracker-portal-url');
+  var dateInput = document.getElementById('tracker-application-date');
+  var stageInput = document.getElementById('tracker-application-stage');
+  var notesInput = document.getElementById('tracker-application-notes');
+  var status = document.getElementById('application-tracker-status');
+  var name = nameInput.value.trim();
+  var portalUrl = parseApplicationTrackerPortal(portalInput.value);
+  if (!name) {
+    status.className = 'application-tracker-status is-error';
+    status.textContent = uiText('applicationTracker.nameRequired', 'Enter a scholarship name to add it.');
+    nameInput.focus();
+    return;
+  }
+  if (portalUrl === null) {
+    status.className = 'application-tracker-status is-error';
+    status.textContent = uiText('applicationTracker.invalidPortal', 'The official portal link must be an HTTPS URL.');
+    portalInput.focus();
+    return;
+  }
+
+  var stages = getApplicationTrackerStages();
+  var stageIsValid = stages.some(function(stage) {
+    return stage.value === stageInput.value;
+  });
+  applicationTrackerEntries.push({
+    id: nextApplicationTrackerId++,
+    name: name,
+    portalUrl: portalUrl || findApplicationTrackerPortal(name),
+    applicationDate: dateInput.value,
+    stage: stageIsValid ? stageInput.value : 'not-started',
+    notes: notesInput.value.trim()
+  });
+  renderApplicationTracker();
+  status.className = 'application-tracker-status';
+  status.textContent = uiText('applicationTracker.added', 'Application added to tracker.');
+  nameInput.value = '';
+  portalInput.value = '';
+  dateInput.value = '';
+  stageInput.value = 'submitted';
+  notesInput.value = '';
 });
 
 document.getElementById('clear-viewed-btn').addEventListener('click', function() {

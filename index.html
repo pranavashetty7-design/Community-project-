@@ -145,6 +145,86 @@
           <div id="recently-searched-list" class="panel-list"></div>
         </div>
       </div>
+
+      <section id="application-tracker" class="application-tracker" aria-labelledby="application-tracker-heading">
+        <div class="application-tracker-header">
+          <div>
+            <h2 id="application-tracker-heading" data-i18n="applicationTracker.title">Scholarship application tracker</h2>
+            <p data-i18n="applicationTracker.subtitle">Manually keep track of applications, dates, and notes.</p>
+          </div>
+        </div>
+        <p class="application-tracker-disclaimer" data-i18n="applicationTracker.privacy">Stages are self-reported and entries stay in this browser session only. This tracker does not retrieve or update government application status. Use the official portal link to check directly.</p>
+        <form id="application-tracker-form" class="application-tracker-form">
+          <div class="application-tracker-fields">
+            <div class="application-tracker-field">
+              <label for="tracker-scholarship-name" data-i18n="applicationTracker.label.name">Scholarship name</label>
+              <input type="text" id="tracker-scholarship-name" maxlength="140" required placeholder="e.g. National Scholarship" data-i18n-placeholder="applicationTracker.placeholder.name">
+            </div>
+            <div class="application-tracker-field">
+              <label for="tracker-portal-url" data-i18n="applicationTracker.label.portal">Official portal URL (optional)</label>
+              <input type="url" id="tracker-portal-url" placeholder="https://..." data-i18n-placeholder="applicationTracker.placeholder.portal">
+              <small data-i18n="applicationTracker.portalHelp">Use an official HTTPS portal. Known scholarships may use the portal link already listed here.</small>
+            </div>
+            <div class="application-tracker-field">
+              <label for="tracker-application-date" data-i18n="applicationTracker.label.date">Application date</label>
+              <input type="date" id="tracker-application-date">
+            </div>
+            <div class="application-tracker-field">
+              <label for="tracker-application-stage" data-i18n="applicationTracker.label.stage">Application stage</label>
+              <select id="tracker-application-stage">
+                <option value="not-started" data-i18n="applicationTracker.stage.notStarted">Not Started</option>
+                <option value="in-progress" data-i18n="applicationTracker.stage.inProgress">In Progress</option>
+                <option value="submitted" selected data-i18n="applicationTracker.stage.submitted">Submitted</option>
+                <option value="under-review" data-i18n="applicationTracker.stage.underReview">Under Review</option>
+                <option value="approved" data-i18n="applicationTracker.stage.approved">Approved</option>
+                <option value="rejected" data-i18n="applicationTracker.stage.rejected">Rejected</option>
+              </select>
+            </div>
+            <div class="application-tracker-field application-tracker-notes-field">
+              <label for="tracker-application-notes" data-i18n="applicationTracker.label.notes">Notes</label>
+              <textarea id="tracker-application-notes" rows="2" maxlength="1000" placeholder="Add reminders or reference details" data-i18n-placeholder="applicationTracker.placeholder.notes"></textarea>
+            </div>
+          </div>
+          <button type="submit" class="application-tracker-add-btn" data-i18n="applicationTracker.add">Add application</button>
+        </form>
+        <p id="application-tracker-status" class="application-tracker-status" role="status" aria-live="polite"></p>
+        <div id="application-tracker-list" class="application-tracker-list" aria-live="polite"></div>
+      </section>
+
+      <section id="deadline-management" class="deadline-management" aria-labelledby="deadline-heading">
+        <div class="deadline-management-header">
+          <div>
+            <h2 id="deadline-heading" data-i18n="deadlines.title">Scholarship deadline calendar</h2>
+            <p data-i18n="deadlines.subtitle">Check opening dates, closing dates, and the verification status of each listing.</p>
+          </div>
+          <div class="deadline-actions">
+            <button type="button" id="download-deadlines" class="secondary-action-btn" data-i18n="deadlines.download">Download CSV</button>
+            <button type="button" id="print-deadlines" class="secondary-action-btn" data-i18n="deadlines.print">Print list</button>
+          </div>
+        </div>
+        <div class="deadline-calendar-toolbar">
+          <button type="button" id="deadline-month-previous" class="secondary-action-btn" aria-label="Previous month" data-i18n="deadlines.previous" data-i18n-aria-label="deadlines.previous">Previous</button>
+          <h3 id="deadline-calendar-month"></h3>
+          <button type="button" id="deadline-month-next" class="secondary-action-btn" aria-label="Next month" data-i18n="deadlines.next" data-i18n-aria-label="deadlines.next">Next</button>
+        </div>
+        <div id="deadline-calendar" class="deadline-calendar" aria-live="polite"></div>
+        <div class="deadline-filter-bar" role="group" aria-label="Filter scholarships by application status" data-i18n-aria-label="deadlines.filterLabel">
+          <button type="button" class="deadline-filter-btn active" data-deadline-filter="all" aria-pressed="true" data-i18n="deadlines.filter.all">All</button>
+          <button type="button" class="deadline-filter-btn" data-deadline-filter="upcoming" aria-pressed="false" data-i18n="deadlines.filter.upcoming">Upcoming</button>
+          <button type="button" class="deadline-filter-btn" data-deadline-filter="active" aria-pressed="false" data-i18n="deadlines.filter.active">Active</button>
+          <button type="button" class="deadline-filter-btn" data-deadline-filter="closed" aria-pressed="false" data-i18n="deadlines.filter.closed">Closed</button>
+          <button type="button" class="deadline-filter-btn" data-deadline-filter="unverified" aria-pressed="false" data-i18n="deadlines.filter.unverified">Unverified</button>
+        </div>
+        <p id="deadline-list-status" class="deadline-list-status" role="status" aria-live="polite"></p>
+        <div id="deadline-list" class="deadline-list"></div>
+        <p id="deadline-export-status" class="deadline-export-status" role="status" aria-live="polite"></p>
+      </section>
+
+      <section id="recent-announcements" class="recent-announcements" aria-labelledby="announcements-heading">
+        <h2 id="announcements-heading" data-i18n="announcements.title">Recent official announcements and notices</h2>
+        <p data-i18n="announcements.subtitle">Announcement dates are shown only when supplied by the official listing.</p>
+        <div id="announcement-list" aria-live="polite"></div>
+      </section>
     </section>
 
     <section class="form-section" id="profile-form-section">
