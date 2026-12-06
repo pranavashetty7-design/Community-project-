@@ -44,6 +44,8 @@
     "link": "https://pmvidyalaxmi.co.in/",
     "availability": "Education-loan portal is available; lender, institution, and interest-subvention conditions apply.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://pmvidyalaxmi.co.in/"
   },
   {
@@ -86,6 +88,7 @@
     "applicationSteps": [],
     "link": "https://scholarships.gov.in/",
     "availability": "The current application window and state-specific terms were not confirmed in this review; check NSP or your State portal.",
+    "incompleteFields": ["applicationSteps", "eligibility", "verifiedOn", "verificationSource"],
     "verificationStatus": "needs-review"
   },
   {
@@ -124,6 +127,8 @@
     "link": "https://scholarships.gov.in/",
     "availability": "Implemented by States/UTs; application dates are announced on State/UT portals or NSP.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://tribal.nic.in/Scholarship.aspx"
   },
   {
@@ -167,6 +172,8 @@
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/AICTE/AICTE_2010_G.pdf"
   },
   {
@@ -210,6 +217,8 @@
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/CSSS_GUIDLINES_07022024_updated.pdf"
   },
   {
@@ -254,6 +263,8 @@
     "link": "https://scholarships.gov.in/All-Scholarships",
     "availability": "2026-27 student applications closed on 15 Nov 2026.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://scholarships.gov.in/public/schemeGuidelines/NMMSSGuidelines.pdf"
   },
   {
@@ -298,6 +309,8 @@
     "link": "https://ksb.gov.in/newsdetail.htm?190",
     "availability": "2026-27 applications open until 31 Dec 2026.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://ksb.gov.in/writereaddata/Portal/News/KSB_Guidebook_2025_English.pdf"
   },
   {
@@ -346,6 +359,8 @@
     "link": "https://www.apprenticeshipindia.gov.in/",
     "availability": "The official portal is available for apprenticeship registration and opportunities; eligibility depends on the trade and establishment.",
     "verifiedOn": "2026-12-03",
+    "incompleteFields": ["applicationSteps"],
+    "verificationStatus": "needs-review",
     "verificationSource": "https://www.apprenticeshipindia.gov.in/"
   }
 ]

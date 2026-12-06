@@ -10,23 +10,20 @@
 
   <header>
     <h1 data-i18n="header.title">🎓 Scholarship & Scheme Checker</h1>
-    <p data-i18n="header.subtitle">Check your eligibility for Indian government scholarships and schemes</p>
+    <p data-i18n="header.subtitle">Student-focused guidance for selected Indian scholarships, education loans, and apprenticeship schemes</p>
     <div class="language-toggle" role="group" aria-label="Choose language" data-i18n-aria-label="language.label">
       <button type="button" class="language-btn active" data-language="en" aria-pressed="true">English</button>
       <button type="button" class="language-btn" data-language="kn" aria-pressed="false">ಕನ್ನಡ</button>
     </div>
     <p id="language-status" role="status" aria-live="polite"></p>
+    <p id="network-status" role="status" aria-live="polite"></p>
   </header>
 
   <main>
     <section class="form-section">
       <h2 data-i18n="form.title">Enter Your Details</h2>
-      <form id="eligibility-form">
+      <form id="eligibility-form" autocomplete="off">
         <div class="form-row">
-          <div class="form-group">
-            <label for="name" data-i18n="field.name">Full Name</label>
-            <input type="text" id="name" placeholder="Your name" data-i18n-placeholder="placeholder.name" required>
-          </div>
           <div class="form-group">
             <label for="age" data-i18n="field.age">Age</label>
             <input type="number" id="age" placeholder="e.g. 20" data-i18n-placeholder="placeholder.age" min="0" max="100" required>
@@ -80,11 +77,11 @@
           <div class="form-group">
             <label for="state" data-i18n="field.state">State</label>
             <select id="state" required>
-              <option value="" disabled data-i18n="option.select">-- Select --</option>
+              <option value="" disabled selected data-i18n="option.select">-- Select --</option>
               <option data-i18n="state.andhraPradesh">Andhra Pradesh</option><option data-i18n="state.arunachalPradesh">Arunachal Pradesh</option>
               <option data-i18n="state.assam">Assam</option><option data-i18n="state.bihar">Bihar</option><option data-i18n="state.chhattisgarh">Chhattisgarh</option>
               <option data-i18n="state.goa">Goa</option><option data-i18n="state.gujarat">Gujarat</option><option data-i18n="state.haryana">Haryana</option>
-              <option data-i18n="state.himachalPradesh">Himachal Pradesh</option><option data-i18n="state.jharkhand">Jharkhand</option><option value="Karnataka" selected data-i18n="state.karnataka">Karnataka</option>
+              <option data-i18n="state.himachalPradesh">Himachal Pradesh</option><option data-i18n="state.jharkhand">Jharkhand</option><option value="Karnataka" data-i18n="state.karnataka">Karnataka</option>
               <option data-i18n="state.kerala">Kerala</option><option data-i18n="state.madhyaPradesh">Madhya Pradesh</option><option data-i18n="state.maharashtra">Maharashtra</option>
               <option data-i18n="state.manipur">Manipur</option><option data-i18n="state.meghalaya">Meghalaya</option><option data-i18n="state.mizoram">Mizoram</option>
               <option data-i18n="state.nagaland">Nagaland</option><option data-i18n="state.odisha">Odisha</option><option data-i18n="state.punjab">Punjab</option>
@@ -104,12 +101,14 @@
 
         <p id="data-status" role="status" aria-live="polite">Loading scholarship information...</p>
         <button type="submit" class="submit-btn" data-i18n="form.submit" disabled>🔍 Find Matching Schemes</button>
+        <button type="reset" id="clear-profile" class="clear-btn" data-i18n="form.clear">Clear profile</button>
+        <p class="privacy-note" data-i18n="form.privacy">Your answers are processed in this page and are not sent to a server or stored by this app. Use Clear profile to remove them.</p>
       </form>
     </section>
 
     <!-- Results -->
     <section id="results-section" style="display:none;">
-      <div class="results-summary" id="results-summary"></div>
+      <div class="results-summary" id="results-summary" role="status" aria-live="polite"></div>
 
       <div class="filter-row" id="filter-row">
         <button class="filter-btn active" data-filter="All" data-i18n="filter.all">All</button>
@@ -126,7 +125,7 @@
 
   <!-- Modal -->
   <div id="modal-bg" class="modal-bg" style="display:none;">
-    <div class="modal-box">
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="modal-title" tabindex="-1">
       <button class="modal-close" id="modal-close" aria-label="Close details" data-i18n-aria-label="modal.close">&times;</button>
       <div id="modal-body"></div>
     </div>
@@ -135,12 +134,13 @@
   <footer>
     <p data-i18n="footer.disclaimer">⚠️ This is for information only. Please verify on official government portals before applying.</p>
     <p><span data-i18n="footer.links">Useful links:</span>
-      <a href="https://scholarships.gov.in/" target="_blank">NSP</a> |
-      <a href="https://www.india.gov.in/" target="_blank">India.gov.in</a> |
-      <a href="https://myscheme.gov.in/" target="_blank">MyScheme</a>
+      <a href="https://scholarships.gov.in/" target="_blank" rel="noopener noreferrer">NSP</a> |
+      <a href="https://www.india.gov.in/" target="_blank" rel="noopener noreferrer">India.gov.in</a> |
+      <a href="https://myscheme.gov.in/" target="_blank" rel="noopener noreferrer">MyScheme</a>
     </p>
   </footer>
 
+  <script src="matcher.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

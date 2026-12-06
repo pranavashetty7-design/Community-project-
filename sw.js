@@ -1,12 +1,43 @@
-var CACHE_NAME = 'scholarship-site-v3';
+var CACHE_NAME = 'scholarship-site-v4';
 var APP_SHELL = [
   './',
   './index.html',
   './style.css',
+  './matcher.js',
   './app.js',
+  './locales/kn.json',
   './data/schemes.json',
   './data/official-listings.json'
 ];
+
+function notifyCacheUpdateFailure() {
+  return self.clients.matchAll().then(function(clients) {
+    clients.forEach(function(client) {
+      client.postMessage({ type: 'CACHE_UPDATE_FAILED' });
+    });
+  }).catch(function(error) {
+    console.error('Could not report an offline-cache update failure:', error);
+  });
+}
+
+function markAsCached(response) {
+  var headers = new Headers(response.headers);
+  headers.set('X-Offline-Cache', 'true');
+  return response.arrayBuffer().then(function(body) {
+    return new Response(body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: headers
+    });
+  });
+}
+
+function useCachedResponse(request, fallbackResponse) {
+  return caches.match(request).then(function(cachedResponse) {
+    if (!cachedResponse) return fallbackResponse;
+    return markAsCached(cachedResponse);
+  });
+}
 
 self.addEventListener('install', function(event) {
   event.waitUntil(
@@ -40,41 +71,29 @@ self.addEventListener('fetch', function(event) {
   var request = event.request;
   if (request.method !== 'GET' || new URL(request.url).origin !== self.location.origin) return;
 
-  if (new URL(request.url).pathname.endsWith('/data/official-listings.json')) {
-    event.respondWith(
-      fetch(request).then(
-        function(response) {
-          if (!response.ok || response.type !== 'basic') return response;
-
-          return caches.open(CACHE_NAME).then(function(cache) {
-            return cache.put(request, response.clone()).then(function() {
-              return response;
-            });
-          });
-        },
-        function(error) {
-          return caches.match(request).then(function(cachedResponse) {
-            if (cachedResponse) return cachedResponse;
-            throw error;
-          });
-        }
-      )
-    );
-    return;
-  }
-
   event.respondWith(
-    caches.match(request).then(function(cachedResponse) {
-      if (cachedResponse) return cachedResponse;
+    fetch(request).then(function(response) {
+      if (!response.ok || response.type !== 'basic') {
+        return useCachedResponse(request, response);
+      }
 
-      return fetch(request).then(function(response) {
-        if (!response.ok || response.type !== 'basic') return response;
-
-        return caches.open(CACHE_NAME).then(function(cache) {
-          return cache.put(request, response.clone()).then(function() {
+      return caches.open(CACHE_NAME).then(function(cache) {
+        return cache.put(request, response.clone())
+          .catch(function() {
+            return notifyCacheUpdateFailure();
+          })
+          .then(function() {
             return response;
           });
+      }).catch(function() {
+        return notifyCacheUpdateFailure().then(function() {
+          return response;
         });
+      });
+    }).catch(function(error) {
+      return useCachedResponse(request, null).then(function(cachedResponse) {
+        if (cachedResponse) return cachedResponse;
+        throw error;
       });
     })
   );

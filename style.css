@@ -57,6 +57,17 @@ header p {
   font-size: 0.8rem;
 }
 
+#network-status {
+  min-height: 1.4em;
+  margin-top: 6px;
+  font-size: 0.85rem;
+}
+
+.network-warning {
+  font-weight: bold;
+  color: #ffe09a;
+}
+
 /* Main */
 main {
   max-width: 900px;
@@ -129,6 +140,28 @@ main {
 
 .submit-btn:hover {
   background: #2980b9;
+}
+
+.clear-btn {
+  width: 100%;
+  padding: 10px;
+  margin-top: 8px;
+  border: 1px solid #63717d;
+  border-radius: 5px;
+  background: white;
+  color: #34495e;
+  cursor: pointer;
+  font: inherit;
+}
+
+.clear-btn:hover {
+  background: #f0f3f5;
+}
+
+.privacy-note {
+  margin-top: 10px;
+  color: #4b5964;
+  font-size: 0.82rem;
 }
 
 /* Results */
@@ -309,8 +342,14 @@ main {
 
 .card-ministry {
   font-size: 0.8rem;
-  color: #888;
+  color: #5e6b75;
   margin-bottom: 6px;
+}
+
+.official-name {
+  margin-bottom: 6px;
+  color: #4b5964;
+  font-size: 0.82rem;
 }
 
 .card-scope {
@@ -473,11 +512,11 @@ footer {
   margin-top: 40px;
   border-top: 1px solid #ddd;
   font-size: 0.85rem;
-  color: #888;
+  color: #555f68;
 }
 
 footer a {
-  color: #3498db;
+  color: #176b9b;
   text-decoration: none;
 }
 
@@ -487,6 +526,16 @@ footer a:hover {
 
 footer p {
   margin-bottom: 6px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+summary:focus-visible,
+.modal-box:focus-visible {
+  outline: 3px solid #145a85;
+  outline-offset: 3px;
 }
 
 /* Responsive */
@@ -502,5 +551,15 @@ footer p {
 
   header h1 {
     font-size: 1.4rem;
+  }
+
+  .modal-bg {
+    align-items: flex-end;
+    padding: 8px;
+  }
+
+  .modal-box {
+    max-height: 90vh;
+    padding: 24px 18px;
   }
 }

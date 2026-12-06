@@ -8,6 +8,7 @@ var matchedSchemes = [];
 var schemes = [];
 var schemesLoaded = false;
 var dataStatus = document.getElementById('data-status');
+var networkStatus = document.getElementById('network-status');
 var languageStatus = document.getElementById('language-status');
 var submitButton = form.querySelector('button[type="submit"]');
 var languageButtons = document.querySelectorAll('.language-btn');
@@ -22,6 +23,47 @@ var officialListings = null;
 var officialListingsPromise = null;
 var officialListingsLoading = false;
 var officialListingsError = false;
+var cachedResponseSeen = false;
+var cacheUpdateFailed = false;
+var cacheUnavailable = false;
+var lastFocusedElement = null;
+var staleAfterDays = 14;
+
+function isStale(checkedAt) {
+  if (!checkedAt) return true;
+  var checkedDate = new Date(checkedAt);
+  if (isNaN(checkedDate.getTime())) return true;
+  return Date.now() - checkedDate.getTime() > staleAfterDays * 24 * 60 * 60 * 1000;
+}
+
+function updateNetworkStatus() {
+  var key;
+  var fallback;
+  if (!navigator.onLine) {
+    key = 'network.offline';
+    fallback = 'Offline. Cached information may be unavailable or outdated.';
+  } else if (cacheUnavailable) {
+    key = 'network.unavailable';
+    fallback = 'Offline support could not be initialized. Keep this page open while connected.';
+  } else if (cacheUpdateFailed) {
+    key = 'network.updateFailed';
+    fallback = 'An update could not be cached. The downloaded information remains visible; the offline copy may be old or unavailable.';
+  } else if (cachedResponseSeen) {
+    key = 'network.cached';
+    fallback = 'You are viewing cached information, which may be outdated.';
+  } else if (schemesLoaded || officialListings) {
+    key = 'network.online';
+    fallback = 'Connected. Checked dates are shown with scheme information.';
+  } else {
+    key = 'network.checking';
+    fallback = 'Checking connection and saved information...';
+  }
+  networkStatus.textContent = uiText(key, fallback);
+  networkStatus.className = !navigator.onLine || cachedResponseSeen || cacheUpdateFailed
+    || cacheUnavailable
+    ? 'network-warning'
+    : '';
+}
 
 function uiText(key, fallback) {
   if (currentLanguage === 'kn' && kannadaTranslations && kannadaTranslations.ui[key]) {
@@ -68,6 +110,7 @@ function loadOfficialListings() {
   officialListingsPromise = fetch('data/official-listings.json')
     .then(function(response) {
       if (!response.ok) throw new Error('HTTP ' + response.status);
+      cachedResponseSeen = cachedResponseSeen || response.headers.get('X-Offline-Cache') === 'true';
       return response.json();
     })
     .then(function(data) {
@@ -82,6 +125,8 @@ function loadOfficialListings() {
       officialListingsLoading = false;
       officialListingsError = false;
       officialListingsPromise = null;
+      container.removeAttribute('role');
+      updateNetworkStatus();
       renderOfficialListings();
       return data;
     })
@@ -90,11 +135,13 @@ function loadOfficialListings() {
       officialListingsError = true;
       officialListingsPromise = null;
       console.error('Could not load official scholarship listings:', error);
+      updateNetworkStatus();
       container.textContent = uiText(
         'listings.loadError',
         'The latest official listings could not be loaded. Your profile matches above are still available.'
       );
       container.className = 'official-listings-error';
+      container.setAttribute('role', 'alert');
       return null;
     });
   return officialListingsPromise;
@@ -105,9 +152,11 @@ function setDataStatus(key) {
   var messages = {
     loading: ['data.loading', 'Loading scholarship information...'],
     loadError: ['data.loadError', 'Could not load scholarship information. Please refresh and try again.'],
-    wait: ['data.wait', 'Scholarship information is still loading. Please wait.']
+    wait: ['data.wait', 'Scholarship information is still loading. Please wait.'],
+    cached: ['data.cached', 'Loaded saved information. It may be outdated.']
   };
   dataStatus.textContent = key ? uiText(messages[key][0], messages[key][1]) : '';
+  updateNetworkStatus();
 }
 
 function displayLabel(group, value) {
@@ -132,6 +181,12 @@ function displayLabel(group, value) {
   return englishLabels[group] && englishLabels[group][value] ? englishLabels[group][value] : value;
 }
 
+function officialSchemeName(scheme) {
+  if (currentLanguage !== 'kn') return '';
+  return '<p class="official-name"><strong>' + uiText('scheme.officialName', 'Official name:') +
+    '</strong> ' + scheme.name + '</p>';
+}
+
 function isValidScheme(scheme) {
   return Boolean(
     scheme &&
@@ -152,7 +207,8 @@ function isValidScheme(scheme) {
     Array.isArray(scheme.eligibility.categories) &&
     typeof scheme.eligibility.gender === 'string' &&
     Array.isArray(scheme.documents) &&
-    Array.isArray(scheme.applicationSteps)
+    Array.isArray(scheme.applicationSteps) &&
+    Array.isArray(scheme.incompleteFields)
   );
 }
 
@@ -170,6 +226,53 @@ function schemeDocuments(scheme) {
     return kannadaTranslations.schemes[String(scheme.id)].documents || scheme.documents;
   }
   return scheme.documents;
+}
+
+function schemeApplicationSteps(scheme) {
+  if (currentLanguage === 'kn' && kannadaTranslations && kannadaTranslations.schemes[String(scheme.id)]) {
+    return kannadaTranslations.schemes[String(scheme.id)].applicationSteps || scheme.applicationSteps;
+  }
+  return scheme.applicationSteps;
+}
+
+function missingSchemeTranslations(scheme) {
+  if (currentLanguage !== 'kn' || !kannadaTranslations) return [];
+  var translatedScheme = kannadaTranslations.schemes[String(scheme.id)] || {};
+  var fields = ['name', 'ministry', 'category', 'description', 'availability', 'benefit', 'eligibilityNote', 'documents', 'applicationSteps'];
+  return fields.filter(function(field) {
+    var sourceValue = field === 'eligibilityNote'
+      ? scheme.eligibility.note || ''
+      : scheme[field];
+    if (Array.isArray(sourceValue)) {
+      return sourceValue.length > 0 &&
+        (!Array.isArray(translatedScheme[field]) || translatedScheme[field].length !== sourceValue.length);
+    }
+    return Boolean(sourceValue) && !translatedScheme[field];
+  });
+}
+
+function translatedFallbackNotice(scheme) {
+  var missingFields = missingSchemeTranslations(scheme);
+  if (!missingFields.length) return '';
+  var labels = {
+    name: ['translation.field.name', 'Scheme name'],
+    ministry: ['translation.field.ministry', 'Ministry'],
+    category: ['translation.field.category', 'Category'],
+    description: ['translation.field.description', 'Description'],
+    availability: ['translation.field.availability', 'Availability'],
+    benefit: ['translation.field.benefit', 'Benefits'],
+    eligibilityNote: ['translation.field.eligibilityNote', 'Additional eligibility details'],
+    documents: ['translation.field.documents', 'Documents'],
+    applicationSteps: ['translation.field.applicationSteps', 'Application steps']
+  };
+  var displayedFields = missingFields.map(function(field) {
+    return uiText(labels[field][0], labels[field][1]);
+  }).join(', ');
+  return '<p class="match-caution">' +
+    uiText(
+      'translation.incomplete',
+      'Some scheme details are not yet translated to Kannada and are shown in English:'
+    ) + ' ' + displayedFields + '</p>';
 }
 
 function applyLanguage(language) {
@@ -224,6 +327,7 @@ function applyLanguage(language) {
 
   languageStatus.textContent = '';
   setDataStatus(currentDataStatus);
+  updateNetworkStatus();
   renderOfficialListings();
 
   if (resultsSection.style.display !== 'none') {
@@ -291,6 +395,7 @@ setDataStatus('loading');
 fetch('data/schemes.json')
   .then(function(response) {
     if (!response.ok) throw new Error('HTTP ' + response.status);
+    cachedResponseSeen = response.headers.get('X-Offline-Cache') === 'true';
     return response.json();
   })
   .then(function(data) {
@@ -300,7 +405,7 @@ fetch('data/schemes.json')
     schemes = data;
     schemesLoaded = true;
     submitButton.disabled = false;
-    setDataStatus('');
+    setDataStatus(cachedResponseSeen ? 'cached' : '');
   })
   .catch(function(error) {
     console.error('Could not load scholarship data:', error);
@@ -317,7 +422,6 @@ form.addEventListener('submit', function(e) {
   }
 
   var profile = {
-    name: document.getElementById('name').value,
     age: parseInt(document.getElementById('age').value),
     gender: document.getElementById('gender').value,
     category: document.getElementById('category').value,
@@ -328,7 +432,7 @@ form.addEventListener('submit', function(e) {
   };
 
   selectedState = profile.state;
-  matchedSchemes = checkEligibility(profile);
+  matchedSchemes = checkEligibility(profile, schemes);
   showResults(matchedSchemes);
 
   resultsSection.style.display = 'block';
@@ -345,36 +449,20 @@ form.addEventListener('submit', function(e) {
   document.querySelector('[data-filter="All"]').classList.add('active');
 });
 
-// Check eligibility
-function checkEligibility(profile) {
-  var results = [];
-  for (var i = 0; i < schemes.length; i++) {
-    var s = schemes[i];
-    var e = s.eligibility;
-
-    if (s.audience.indexOf('students') === -1) continue;
-    if (s.coverage.type === 'state' && s.coverage.states.indexOf(profile.state) === -1) continue;
-    if (typeof e.minAge === 'number' && profile.age < e.minAge) continue;
-    if (typeof e.maxAge === 'number' && profile.age > e.maxAge) continue;
-    if (typeof e.maxIncome === 'number' && profile.income > e.maxIncome) continue;
-    if (e.gender !== 'All' && profile.gender !== e.gender) continue;
-    if (e.categories.indexOf(profile.category) === -1) continue;
-    if (e.education.indexOf(profile.education) === -1) continue;
-    if (e.disabilityOnly && !profile.disability) continue;
-
-    var matchedCriteria = ['education', 'category'];
-    if (e.gender !== 'All') matchedCriteria.push('gender');
-    if (typeof e.maxIncome === 'number') matchedCriteria.push('income');
-    if (typeof e.minAge === 'number' || typeof e.maxAge === 'number') matchedCriteria.push('age');
-    if (e.disabilityOnly) matchedCriteria.push('disability');
-    if (s.coverage.type === 'state') matchedCriteria.push('state');
-    results.push({
-      scheme: s,
-      matchedCriteria: matchedCriteria
-    });
-  }
-  return results;
-}
+form.addEventListener('reset', function() {
+  window.setTimeout(function() {
+    matchedSchemes = [];
+    selectedState = '';
+    resultsSection.style.display = 'none';
+    resultsList.textContent = '';
+    resultsSummary.textContent = '';
+    noResults.style.display = 'none';
+    if (modalBg) closeModal();
+    for (var index = 0; index < filterBtns.length; index++) {
+      filterBtns[index].classList.toggle('active', filterBtns[index].getAttribute('data-filter') === 'All');
+    }
+  }, 0);
+});
 
 // Show results
 function showResults(list) {
@@ -396,8 +484,13 @@ function showResults(list) {
       return displayLabel('audiences', group);
     }).join(', ');
     var additionalRequirements = schemeText(s, 'eligibilityNote');
-    var reviewNote = s.verificationStatus === 'needs-review' || !s.verifiedOn || !s.verificationSource
+    var translationNotice = translatedFallbackNotice(s);
+    var reviewNote = s.verificationStatus === 'needs-review' || !s.verifiedOn ||
+      !s.verificationSource || !s.applicationSteps.length
       ? '<p class="match-caution">' + uiText('match.review', 'Some scheme details still need source review.') + '</p>'
+      : '';
+    var staleNote = s.verifiedOn && isStale(s.verifiedOn)
+      ? '<p class="match-caution">' + uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.') + '</p>'
       : '';
     var card = document.createElement('div');
     card.className = 'scheme-card';
@@ -406,6 +499,7 @@ function showResults(list) {
         '<h3>' + schemeText(s, 'name') + '</h3>' +
         '<span class="badge">' + displayLabel('categories', s.category) + '</span>' +
       '</div>' +
+      officialSchemeName(s) +
       '<p class="card-ministry">' + schemeText(s, 'ministry') + '</p>' +
       '<p class="card-scope">' +
         uiText('scheme.audience', 'Intended for:') + ' ' + audience + ' · ' +
@@ -413,6 +507,10 @@ function showResults(list) {
         uiText('scheme.coverage', 'Coverage:') + ' ' + displayLabel('coverageTypes', s.coverage.type) +
       '</p>' +
       '<p class="card-desc">' + schemeText(s, 'description') + '</p>' +
+      translationNotice +
+      (s.verifiedOn
+        ? '<p class="card-ministry">' + uiText('scheme.checkedOn', 'Source checked:') + ' ' + s.verifiedOn + '</p>'
+        : '') +
       '<div class="card-benefit">💰 ' + schemeText(s, 'benefit') + '</div><br>' +
       '<p class="match-note"><strong>' + uiText('match.possible', 'Possible match—not an eligibility confirmation.') + '</strong> ' +
         uiText('match.basedOn', 'Based on checked fields:') + ' ' + matchedCriteria + '.</p>' +
@@ -421,6 +519,7 @@ function showResults(list) {
           '</strong> ' + additionalRequirements + '</p>'
         : '') +
       reviewNote +
+      staleNote +
       '<button class="details-btn" onclick="openModal(' + s.id + ')">' +
         uiText('card.details', 'View Details') +
       '</button>';
@@ -478,7 +577,37 @@ function renderOfficialListings() {
         uiText('listings.updated', 'Source pages last checked:') + ' ' +
           checkedAt.toLocaleString(currentLanguage === 'kn' ? 'kn-IN' : 'en-IN')
       );
+      if (isStale(officialListings.checkedAt)) {
+        addTextElement(
+          section,
+          'p',
+          'official-listings-error',
+          uiText('listings.stale', 'These listings are older than 14 days. Confirm current details on the official portals.')
+        );
+      }
+    } else {
+      addTextElement(
+        section,
+        'p',
+        'official-listings-error',
+        uiText('listings.checkedUnavailable', 'The source check date is unavailable.')
+      );
     }
+  } else {
+    addTextElement(
+      section,
+      'p',
+      'official-listings-error',
+      uiText('listings.checkedUnavailable', 'The source check date is unavailable.')
+    );
+  }
+  if (cachedResponseSeen) {
+    addTextElement(
+      section,
+      'p',
+      'official-listings-error',
+      uiText('network.cached', 'You are viewing cached information, which may be outdated.')
+    );
   }
 
   if (isKarnataka) {
@@ -662,9 +791,10 @@ function openModal(id) {
   }
   if (!scheme) return;
 
+  if (modalBg.style.display === 'none') lastFocusedElement = document.activeElement;
   openSchemeId = id;
   var documents = schemeDocuments(scheme);
-  var applicationSteps = scheme.applicationSteps;
+  var applicationSteps = schemeApplicationSteps(scheme);
   var docsHtml = '';
   for (var i = 0; i < documents.length; i++) {
     docsHtml += '<li>• ' + documents[i] + '</li>';
@@ -705,17 +835,39 @@ function openModal(id) {
       (scheme.verifiedOn ? ' ' + uiText('modal.checkedOn', 'Checked on') + ' ' + scheme.verifiedOn + '.' : '') + '</p>'
     : '';
   var reviewNoticeHtml = scheme.verificationStatus === 'needs-review' || !scheme.verifiedOn || !scheme.verificationSource
+    || !scheme.applicationSteps.length
     ? '<p class="match-caution">' +
       uiText('modal.reviewNotice', 'Some details have not been source-verified in this tracker. Confirm current conditions on the official portal.') +
       '</p>'
     : '';
+  var incompleteFieldsHtml = '';
+  if (scheme.incompleteFields.length) {
+    var incompleteFieldLabels = {
+      applicationSteps: 'Verified step-by-step application instructions',
+      eligibility: 'Complete eligibility conditions',
+      verifiedOn: 'Source checked date',
+      verificationSource: 'Specific checked source'
+    };
+    incompleteFieldsHtml = '<p class="match-caution"><strong>' +
+      uiText('modal.incompleteFields', 'Unavailable or incomplete in this listing:') +
+      '</strong> ' + scheme.incompleteFields.map(function(field) {
+        return uiText('modal.incomplete.' + field, incompleteFieldLabels[field] || field);
+      }).join(', ') + '</p>';
+  }
+  var staleNoticeHtml = scheme.verifiedOn && isStale(scheme.verifiedOn)
+    ? '<p class="match-caution">' +
+      uiText('match.stale', 'This scheme information may be stale; verify it on the official portal.') +
+      '</p>'
+    : '';
+  var translationNoticeHtml = translatedFallbackNotice(scheme);
   var verificationSourceHtml = scheme.verificationSource
     ? '<p><a href="' + scheme.verificationSource + '" target="_blank" rel="noopener noreferrer">' +
       uiText('modal.source', 'View checked official source') + '</a></p>'
     : '';
 
   modalBody.innerHTML =
-    '<h2>' + schemeText(scheme, 'name') + '</h2>' +
+    '<h2 id="modal-title">' + schemeText(scheme, 'name') + '</h2>' +
+    officialSchemeName(scheme) +
     '<p class="card-ministry">' + schemeText(scheme, 'ministry') + '</p>' +
     '<span class="badge">' + displayLabel('categories', scheme.category) + '</span>' +
     '<p class="card-scope">' +
@@ -726,6 +878,9 @@ function openModal(id) {
     '<p class="desc" style="margin-top:12px">' + schemeText(scheme, 'description') + '</p>' +
     availabilityHtml +
     reviewNoticeHtml +
+    incompleteFieldsHtml +
+    translationNoticeHtml +
+    staleNoticeHtml +
     '<div class="card-benefit">💰 ' + schemeText(scheme, 'benefit') + '</div>' +
     '<h3>📋 ' + uiText('modal.eligibility', 'Eligibility') + '</h3>' +
     '<ul>' +
@@ -752,24 +907,75 @@ function openModal(id) {
       uiText('modal.openPortal', 'Open Official Portal / Scheme Details') + ' →</a>';
 
   modalBg.style.display = 'flex';
+  modalCloseBtn.focus();
 }
 
-modalCloseBtn.addEventListener('click', function() {
+function closeModal() {
   modalBg.style.display = 'none';
   openSchemeId = null;
-});
+  if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+    lastFocusedElement.focus();
+  }
+}
+
+modalCloseBtn.addEventListener('click', closeModal);
 
 modalBg.addEventListener('click', function(e) {
   if (e.target === modalBg) {
-    modalBg.style.display = 'none';
-    openSchemeId = null;
+    closeModal();
   }
 });
 
+document.addEventListener('keydown', function(e) {
+  if (modalBg.style.display !== 'flex') return;
+  if (e.key === 'Escape') {
+    closeModal();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+
+  var focusable = modalBg.querySelectorAll('a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])');
+  if (!focusable.length) {
+    e.preventDefault();
+    modalBg.querySelector('.modal-box').focus();
+    return;
+  }
+  var first = focusable[0];
+  var last = focusable[focusable.length - 1];
+  if (e.shiftKey && document.activeElement === first) {
+    e.preventDefault();
+    last.focus();
+  } else if (!e.shiftKey && document.activeElement === last) {
+    e.preventDefault();
+    first.focus();
+  }
+});
+
+window.addEventListener('online', updateNetworkStatus);
+window.addEventListener('offline', updateNetworkStatus);
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.addEventListener('message', function(event) {
+    if (event.data && event.data.type === 'CACHE_UPDATE_FAILED') {
+      cacheUpdateFailed = true;
+      updateNetworkStatus();
+    }
+  });
+}
+
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', function() {
-    navigator.serviceWorker.register('./sw.js').catch(function(error) {
-      console.error('Could not register the offline cache:', error);
-    });
+    navigator.serviceWorker.register('./sw.js')
+      .then(function(registration) {
+        return registration.update().catch(function(error) {
+          cacheUpdateFailed = true;
+          console.error('Could not check for app updates:', error);
+          updateNetworkStatus();
+        });
+      })
+      .catch(function(error) {
+        cacheUnavailable = true;
+        console.error('Could not register the offline cache:', error);
+        updateNetworkStatus();
+      });
   });
 }
