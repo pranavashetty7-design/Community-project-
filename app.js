@@ -921,7 +921,7 @@ function applyLanguage(language) {
   currentLanguage = language;
   renderBookmarkStatus();
   document.documentElement.lang = language === 'kn' ? 'kn' : 'en';
-  document.title = uiText('document.title', 'Scholarship & Scheme Eligibility Checker');
+  document.title = uiText('document.title', 'NammaScholar');
 
   var translatedElements = document.querySelectorAll('[data-i18n]');
   for (var i = 0; i < translatedElements.length; i++) {
