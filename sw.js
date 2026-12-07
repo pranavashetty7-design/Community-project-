@@ -1,4 +1,4 @@
-var CACHE_NAME = 'scholarship-site-v5';
+var CACHE_NAME = 'nammascholar-v1';
 var APP_SHELL = [
   './',
   './index.html',
@@ -57,7 +57,8 @@ self.addEventListener('activate', function(event) {
     caches.keys()
       .then(function(cacheNames) {
         return Promise.all(cacheNames.map(function(cacheName) {
-          if (cacheName.indexOf('scholarship-site-') === 0 && cacheName !== CACHE_NAME) {
+          if ((cacheName.indexOf('nammascholar-') === 0 ||
+              cacheName.indexOf('scholarship-site-') === 0) && cacheName !== CACHE_NAME) {
             return caches.delete(cacheName);
           }
         }));

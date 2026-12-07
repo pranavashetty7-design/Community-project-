@@ -11,6 +11,84 @@ body {
   line-height: 1.6;
 }
 
+.martel-sans-extralight {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 200;
+  font-style: normal;
+}
+
+.martel-sans-light {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 300;
+  font-style: normal;
+}
+
+.martel-sans-regular {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.martel-sans-semibold {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 600;
+  font-style: normal;
+}
+
+.martel-sans-bold {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.martel-sans-extrabold {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 800;
+  font-style: normal;
+}
+
+.martel-sans-black {
+  font-family: "Martel Sans", sans-serif;
+  font-weight: 900;
+  font-style: normal;
+}
+
+html[lang="kn"] body,
+html[lang="kn"] button,
+html[lang="kn"] input,
+html[lang="kn"] select,
+html[lang="kn"] textarea {
+  font-family: "Anek Kannada", sans-serif;
+  font-optical-sizing: auto;
+  font-variation-settings: "wdth" 100;
+}
+
+.anek-kannada {
+  font-family: "Anek Kannada", sans-serif;
+  font-optical-sizing: auto;
+  font-style: normal;
+  font-variation-settings: "wdth" 100;
+}
+
+.margarine-regular {
+  font-family: "Margarine", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+html[lang="kn"] * {
+  font-family: "Anek Kannada", sans-serif !important;
+  font-optical-sizing: auto;
+  font-style: normal;
+  font-variation-settings: "wdth" 100;
+}
+
+html:not([lang="kn"]) header h1 {
+  font-family: "Margarine", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
 html[data-font-size="small"] { font-size: 90%; }
 html[data-font-size="normal"] { font-size: 100%; }
 html[data-font-size="large"] { font-size: 115%; }
@@ -1615,7 +1693,9 @@ header h1,
 
 header h1 {
   max-width: 760px;
-  font-size: clamp(2rem, 6vw, 3.2rem);
+  margin-inline: auto;
+  text-align: center;
+  font-size: clamp(2.2rem, 8vw, 4rem);
   line-height: .98;
   letter-spacing: -.06em;
 }
