@@ -8,6 +8,14 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anek+Kannada:wght@100..800&family=Margarine&family=Martel+Sans:wght@200;300;400;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    (function() {
+      var view = new URLSearchParams(window.location.search).get('view');
+      if (view === 'tracker' || view === 'deadlines') {
+        document.documentElement.setAttribute('data-page-view', view);
+      }
+    })();
+  </script>
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -45,9 +53,36 @@
           <li id="breadcrumb-detail-item" hidden aria-current="page"><span id="breadcrumb-detail-name"></span></li>
         </ol>
       </nav>
+      <nav class="feature-page-nav" aria-label="Scholarship tools" data-i18n-aria-label="navigation.scholarshipTools">
+        <a href="index.html" data-page-view-link="home" data-i18n="navigation.dashboard">Dashboard</a>
+        <a href="index.html?view=tracker" data-page-view-link="tracker" data-i18n="navigation.applicationTracker">Application tracker</a>
+        <a href="index.html?view=deadlines" data-page-view-link="deadlines" data-i18n="navigation.deadlineCalendar">Deadline calendar</a>
+      </nav>
       <a class="help-nav-link" href="#help-section" data-i18n="help.nav">Help and instructions</a>
       <a class="help-nav-link" href="#rejection-analyzer" data-i18n="rejection.nav">Rejection analyzer</a>
     </div>
+
+    <section class="feature-launcher" aria-labelledby="feature-launcher-heading">
+      <h2 id="feature-launcher-heading" data-i18n="navigation.featureDirectory">Explore all features</h2>
+      <nav aria-label="All scholarship features" data-i18n-aria-label="navigation.featureDirectory">
+        <ul class="feature-launcher-links">
+          <li><a href="#student-dashboard" data-i18n="navigation.dashboard">Dashboard</a></li>
+          <li><a href="#scheme-search-input" data-i18n="discovery.title">Scholarship search and filters</a></li>
+          <li><a href="#recommended-list" data-i18n="dashboard.recommended.title">Recommended Scholarships</a></li>
+          <li><a href="#upcoming-deadlines-list" data-i18n="dashboard.deadlines.title">Upcoming Deadlines</a></li>
+          <li><a href="#bookmarked-list" data-i18n="dashboard.bookmarks.title">Bookmarked Scholarships</a></li>
+          <li><a href="#recently-viewed-list" data-i18n="dashboard.viewed.title">Recently Viewed Scholarships</a></li>
+          <li><a href="#recently-searched-list" data-i18n="dashboard.searched.title">Recently Searched Schemes</a></li>
+          <li><a href="index.html?view=tracker" data-page-view-link="tracker" data-i18n="navigation.applicationTracker">Application tracker</a></li>
+          <li><a href="index.html?view=deadlines" data-page-view-link="deadlines" data-i18n="navigation.deadlineCalendar">Deadline calendar</a></li>
+          <li><a href="#recent-announcements" data-i18n="announcements.title">Recent official announcements and notices</a></li>
+          <li><a href="#profile-form-section" data-i18n="breadcrumb.eligibility">Eligibility checker</a></li>
+          <li><a href="#rejection-analyzer" data-i18n="rejection.title">Scholarship rejection analyzer</a></li>
+          <li><a href="#comparison-section" data-i18n="comparison.heading">Compare scholarships</a></li>
+          <li><a href="#help-section" data-i18n="help.title">Help and instructions</a></li>
+        </ul>
+      </nav>
+    </section>
 
     <p id="bookmark-status" class="bookmark-status" role="status" aria-live="polite"></p>
 
@@ -456,5 +491,47 @@
   <script src="matcher.js"></script>
   <script src="dashboard-helpers.js"></script>
   <script src="app.js"></script>
+  <script>
+    (function() {
+      var links = document.querySelectorAll('[data-page-view-link]');
+
+      function setView(view) {
+        if (view !== 'tracker' && view !== 'deadlines') view = '';
+        if (view) document.documentElement.setAttribute('data-page-view', view);
+        else document.documentElement.removeAttribute('data-page-view');
+
+        for (var i = 0; i < links.length; i++) {
+          if (links[i].getAttribute('data-page-view-link') === (view || 'home')) {
+            links[i].setAttribute('aria-current', 'page');
+          } else {
+            links[i].removeAttribute('aria-current');
+          }
+        }
+
+        document.title = view === 'tracker'
+          ? 'Application tracker | NammaScholar'
+          : view === 'deadlines'
+            ? 'Deadline calendar | NammaScholar'
+            : 'NammaScholar';
+      }
+
+      document.addEventListener('click', function(event) {
+        var target = event.target;
+        while (target && target !== document && target.tagName !== 'A') target = target.parentNode;
+        if (!target || target === document || !target.hasAttribute('data-page-view-link')) return;
+
+        event.preventDefault();
+        window.history.pushState({}, '', target.href);
+        setView(target.getAttribute('data-page-view-link'));
+        document.getElementById('main-content').focus();
+      });
+
+      window.addEventListener('popstate', function() {
+        setView(new URLSearchParams(window.location.search).get('view'));
+      });
+
+      setView(new URLSearchParams(window.location.search).get('view'));
+    })();
+  </script>
 </body>
 </html>
