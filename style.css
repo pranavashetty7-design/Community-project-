@@ -1957,3 +1957,53 @@ summary:focus-visible,
     font-size: 9pt;
   }
 }
+
+/* Responsive dashboard layout */
+main { max-width: 1440px; padding: 14px 24px; }
+
+.dashboard-section {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr);
+  gap: 18px;
+  align-items: start;
+}
+
+.dashboard-section > .dashboard-header,
+.dashboard-section > .dashboard-stats,
+.dashboard-section > .dashboard-search-box,
+.dashboard-section > .dashboard-grid,
+.dashboard-section > #recent-announcements {
+  grid-column: 1 / -1;
+}
+
+#application-tracker { grid-column: 1; }
+#deadline-management { grid-column: 2; }
+
+#application-tracker,
+#deadline-management {
+  min-width: 0;
+  margin: 0;
+}
+
+#deadline-management .deadline-management-header {
+  align-items: flex-start;
+  flex-direction: column;
+}
+
+.dashboard-grid {
+  grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr);
+}
+
+@media (max-width: 1150px) {
+  .dashboard-section { grid-template-columns: minmax(0, 1fr); }
+  #application-tracker,
+  #deadline-management { grid-column: 1; }
+}
+
+@media (max-width: 760px) {
+  .dashboard-grid { grid-template-columns: 1fr; }
+}
+
+@media (max-width: 600px) {
+  main { padding: 14px; }
+}
